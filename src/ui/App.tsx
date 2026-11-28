@@ -1,0 +1,83 @@
+import { useEffect, useState } from 'react';
+import { useRoute, navigate } from './router';
+import { DEFAULT_SETTINGS, SettingsContext, type Settings } from './settings';
+import { kvGet, kvSet, requestPersistence } from '../db/db';
+import { PlayScreen } from './screens/PlayScreen';
+import { HistoryScreen } from './screens/HistoryScreen';
+import { GameReviewScreen } from './screens/GameReviewScreen';
+import { useActiveSession } from './activeGame';
+
+const NAV = [
+  { path: '', label: 'Ladder', icon: '▲' },
+  { path: 'play', label: 'Play', icon: '♟' },
+  { path: 'profile', label: 'You', icon: '◉' },
+  { path: 'history', label: 'Games', icon: '≡' },
+  { path: 'settings', label: 'Settings', icon: '⚙' },
+];
+
+export function App() {
+  const route = useRoute();
+  const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
+  const [loaded, setLoaded] = useState(false);
+  const active = useActiveSession();
+
+  useEffect(() => {
+    void kvGet<Partial<Settings>>('settings', {}).then((s) => {
+      setSettings({ ...DEFAULT_SETTINGS, ...s });
+      setLoaded(true);
+    });
+    void requestPersistence();
+  }, []);
+
+  const update = (patch: Partial<Settings>) => {
+    setSettings((prev) => {
+      const next = { ...prev, ...patch };
+      void kvSet('settings', next);
+      return next;
+    });
+  };
+
+  const top = route.path[0] ?? '';
+  let screen: React.ReactNode;
+  switch (top) {
+    case 'play':
+      screen = <PlayScreen query={route.query} />;
+      break;
+    case 'history':
+      screen = <HistoryScreen />;
+      break;
+    case 'game':
+      screen = <GameReviewScreen id={Number(route.path[1])} />;
+      break;
+    default:
+      screen = <PlayScreen query={route.query} />;
+  }
+
+  return (
+    <SettingsContext.Provider value={{ settings, update }}>
+      <div className="app">
+        <header className="topbar">
+          <button className="brand" onClick={() => navigate('/')}>
+            The Ladder
+          </button>
+          {active && !active.over && top !== 'play' && (
+            <button className="btn small primary" onClick={() => navigate('/play')}>
+              Game in progress →
+            </button>
+          )}
+        </header>
+        <main className="content">{loaded ? screen : null}</main>
+        <nav className="bottom-nav" aria-label="Main">
+          {NAV.map((n) => (
+            <button key={n.path} className={`nav-btn${top === n.path ? ' active' : ''}`} onClick={() => navigate('/' + n.path)}>
+              <span className="nav-icon" aria-hidden>
+                {n.icon}
+              </span>
+              <span className="nav-label">{n.label}</span>
+            </button>
+          ))}
+        </nav>
+      </div>
+    </SettingsContext.Provider>
+  );
+}

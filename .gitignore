@@ -1,0 +1,8 @@
+node_modules
+dist
+dev-dist
+public/engine/*.js
+public/engine/*.wasm
+calibration-data/raw
+*.log
+.DS_Store
