@@ -16,6 +16,7 @@ import { scoreToCp } from '../../engine/uci';
 import { winPercent } from '../../core/winprob';
 import { formatClock } from '../../game/clock';
 import { PATTERN_INFO } from '../../analysis/patterns/info';
+import { focusPoints } from '../../analysis/focus';
 
 const SUMMARY_ORDER: MoveClass[] = ['brilliant', 'bold', 'creative', 'best', 'good', 'book', 'inaccuracy', 'mistake', 'blunder', 'missedWin'];
 
@@ -24,6 +25,12 @@ export default function AnalysisScreen({ id }: { id: number }) {
   const stored = useLiveQuery(() => db.analyses.get(id), [id]);
   const queue = useSyncExternalStore(analysisQueue.subscribe, analysisQueue.getSnapshot);
   const a = (stored?.data as GameAnalysis | undefined) ?? null;
+  const history = useLiveQuery(async () => {
+    if (!game) return [];
+    const prev = await db.games.where('createdAt').below(game.createdAt).reverse().limit(10).toArray();
+    const recs = await db.analyses.bulkGet(prev.map((g) => g.id!));
+    return recs.filter((r): r is NonNullable<typeof r> => !!r).map((r) => r.data as GameAnalysis);
+  }, [game?.id, game?.createdAt]);
   const [ply, setPly] = useState(-1);
   const [flipped, setFlipped] = useState(false);
   const [retry, setRetry] = useState<RetryState | null>(null);
@@ -169,6 +176,7 @@ export default function AnalysisScreen({ id }: { id: number }) {
 
       {a && (
         <div className="analysis-sections">
+          <Focus a={a} history={history ?? []} onShow={(p) => { setRetry(null); setPly(p); }} />
           <CriticalMoments a={a} retry={retry} onRetry={(m) => setRetry({ moment: m, attempts: 0, status: 'trying', feedback: '', checking: false })} onShow={(p) => { setRetry(null); setPly(p); }} />
           <Patterns a={a} onShow={(p) => { setRetry(null); setPly(p); }} />
           <Phases a={a} />
@@ -360,6 +368,34 @@ function CriticalMoments({ a, retry, onRetry, onShow }: { a: GameAnalysis; retry
           );
         })}
       </div>
+    </section>
+  );
+}
+
+function Focus({ a, history, onShow }: { a: GameAnalysis; history: GameAnalysis[]; onShow: (ply: number) => void }) {
+  const points = focusPoints(a, history);
+  return (
+    <section className="card focus-card">
+      <h2>Focus for your next game</h2>
+      {points.map((p, i) => (
+        <div key={i} className={`focus-point ${p.kind}`}>
+          <div className="focus-title">{p.title}</div>
+          <p className="small">{p.body}</p>
+          {p.plies.length > 0 && (
+            <div className="small muted">
+              In this game:{' '}
+              {p.plies.slice(0, 3).map((ply, j) => (
+                <span key={ply}>
+                  {j > 0 && ', '}
+                  <button className="link" onClick={() => onShow(ply)}>
+                    move {Math.floor(ply / 2) + 1}
+                  </button>
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+      ))}
     </section>
   );
 }

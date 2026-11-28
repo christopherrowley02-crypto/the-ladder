@@ -1063,3 +1063,21 @@ a {
 .pattern-list li.pos {
   border-left-color: var(--good);
 }
+
+.focus-card {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+}
+
+.focus-point + .focus-point {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.focus-title {
+  font-weight: 700;
+}
+
+.focus-point p {
+  margin: 4px 0;
+}

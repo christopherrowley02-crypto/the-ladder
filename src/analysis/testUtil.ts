@@ -2,8 +2,8 @@ import { Chess } from 'chess.js';
 import type { GameRecord, MoveRecord } from '../game/types';
 
 /** Build a GameRecord from SAN moves (tests and dev scripts). */
-export function makeGame(sans: string, userColor: 'w' | 'b' = 'w', result: GameRecord['result'] = '*'): GameRecord {
-  const c = new Chess();
+export function makeGame(sans: string, userColor: 'w' | 'b' = 'w', result: GameRecord['result'] = '*', startFen = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'): GameRecord {
+  const c = new Chess(startFen);
   const moves: MoveRecord[] = sans.split(' ').map((s) => {
     const m = c.move(s);
     return { san: m.san, uci: m.lan, color: m.color, fen: c.fen(), timeSpentMs: 2000, clockAfterMs: null };
@@ -20,7 +20,7 @@ export function makeGame(sans: string, userColor: 'w' | 'b' = 'w', result: GameR
     category: 'untimed',
     baseSec: 0,
     incSec: 0,
-    startFen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+    startFen,
     moves,
     result,
     termination: c.isCheckmate() ? 'checkmate' : 'resignation',

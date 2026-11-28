@@ -2,6 +2,7 @@ import type { GameRecord } from '../../game/types';
 import type { MoveFeatures } from '../../bots/features';
 import type { PositionEval } from '../engineEval';
 import type { MoveAnalysis } from '../analyzeGame';
+import { ALL_DETECTORS } from './detectors';
 
 export type PatternId =
   | 'hungPiece'
@@ -34,13 +35,7 @@ export interface PatternContext {
 
 export type Detector = (ctx: PatternContext) => PatternHit[];
 
-/** Registered detectors (milestone 5). Each must be accurate: wrong tags are worse than none. */
-const DETECTORS: Detector[] = [];
-
-export function registerDetector(d: Detector): void {
-  DETECTORS.push(d);
-}
-
+/** Run every detector (see detectors.ts). Each must be accurate: wrong tags are worse than none. */
 export function detectPatterns(ctx: PatternContext): PatternHit[] {
-  return DETECTORS.flatMap((d) => d(ctx));
+  return ALL_DETECTORS.flatMap((d) => d(ctx));
 }
