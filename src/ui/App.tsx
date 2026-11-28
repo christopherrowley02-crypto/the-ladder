@@ -8,6 +8,7 @@ import { analysisQueue } from '../analysis/queue';
 import { useActiveSession } from './activeGame';
 import { LadderScreen } from './screens/LadderScreen';
 import { BotScreen } from './screens/BotScreen';
+import { SettingsScreen } from './screens/SettingsScreen';
 import './registerHooks';
 
 const AnalysisScreen = lazy(() => import('./screens/AnalysisScreen'));
@@ -47,6 +48,18 @@ export function App() {
     });
   };
 
+  useEffect(() => {
+    const apply = () => {
+      const dark = settings.theme === 'dark' || (settings.theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#111418' : '#f4f6f9');
+    };
+    apply();
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    mq.addEventListener('change', apply);
+    return () => mq.removeEventListener('change', apply);
+  }, [settings.theme]);
+
   const top = route.path[0] ?? '';
   let screen: React.ReactNode;
   switch (top) {
@@ -69,6 +82,9 @@ export function App() {
           <AnalysisScreen id={Number(route.path[1])} />
         </Suspense>
       );
+      break;
+    case 'settings':
+      screen = <SettingsScreen />;
       break;
     case 'bot':
       screen = <BotScreen id={route.path[1] ?? ''} />;

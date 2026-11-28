@@ -139,3 +139,40 @@ describe('GameSession start-up', () => {
     s.dispose();
   });
 });
+
+describe('GameSession restore', () => {
+  it('resumes from a snapshot with clocks and moves', async () => {
+    let t = 0;
+    const s1 = new GameSession({
+      tc: getTimeControl('3+0'),
+      userColor: 'w',
+      opponent: scripted(['e7e5', 'b8c6']),
+      user: { kind: 'human', name: 'You' },
+      mode: 'free',
+      now: () => t,
+    });
+    await s1.start();
+    s1.userMove('e2', 'e4');
+    await flush();
+    t = 4000;
+    s1.userMove('g1', 'f3');
+    await flush();
+    const snap = s1.snapshot();
+    s1.dispose();
+    const s2 = new GameSession({
+      tc: getTimeControl('3+0'),
+      userColor: 'w',
+      opponent: scripted(['f8c5']),
+      user: { kind: 'human', name: 'You' },
+      mode: 'free',
+      now: () => t,
+      restore: snap,
+    });
+    expect(s2.moves.map((m) => m.san)).toEqual(['e4', 'e5', 'Nf3', 'Nc6']);
+    expect(s2.uuid).toBe(s1.uuid);
+    await s2.start();
+    expect(s2.isUserTurn).toBe(true);
+    expect(s2.userMove('f1', 'c4')).toBe(true);
+    s2.dispose();
+  });
+});

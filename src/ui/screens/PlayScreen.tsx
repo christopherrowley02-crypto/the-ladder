@@ -17,6 +17,8 @@ import { DEFAULT_PROGRESS, getProgress, nextColor, statusOf } from '../../ladder
 import { ROSTER } from '../../bots/roster';
 import { db } from '../../db/db';
 import type { MatchStatus } from '../../ladder/match';
+import { EvalBar } from '../components/EvalBar';
+import { Banners } from '../components/Banners';
 
 export function PlayScreen({ query }: { query: URLSearchParams }) {
   const session = useActiveSession();
@@ -43,6 +45,7 @@ function Setup({ query }: { query: URLSearchParams }) {
 
   return (
     <div className="screen narrow">
+      <Banners />
       <h1>Free game</h1>
       <p className="muted small">Free games never change your ladder position but do count toward your profile and rating estimate. Bots unlock as you climb.</p>
       <section className="card">
@@ -196,6 +199,7 @@ function GameView({ session }: { session: GameSession }) {
           onPremove={(p) => session.setPremove(p)}
           lastMove={pending ? pending : last ? { from: last.uci.slice(0, 2), to: last.uci.slice(2, 4) } : null}
         />
+        <EvalBar startFen={session.startFen} moves={session.moves.map((m) => m.uci)} userColor={userColor} enabled={settings.showEvalBarInGame && !pending} />
         <PlayerBar
           name={session.opts.user.name}
           clockMs={timed ? session.remaining(userColor) : null}

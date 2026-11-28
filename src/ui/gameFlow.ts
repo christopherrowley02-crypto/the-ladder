@@ -2,7 +2,8 @@ import { GameSession } from '../game/GameSession';
 import { getTimeControl } from '../core/timeControl';
 import type { Color } from '../game/clock';
 import type { GameMode, GameRecord } from '../game/types';
-import { db } from '../db/db';
+import { db, kvGet, kvSet } from '../db/db';
+import type { MoveRecord } from '../game/types';
 import { setActiveSession } from './activeGame';
 import { createOpponent } from './opponents';
 import { playMoveSound } from './sound';
@@ -35,7 +36,38 @@ export function savedIdOf(s: GameSession): Promise<number> | undefined {
   return savedIds.get(s);
 }
 
-export function startGame(o: StartOptions): GameSession {
+/** Snapshot of the game in progress, saved after every move so a reload can't lose it. */
+export interface SavedGame {
+  options: StartOptions & { color: Color };
+  moves: MoveRecord[];
+  remaining: Record<Color, number>;
+  createdAt: number;
+  uuid: string;
+  opponentName: string;
+}
+
+const SAVED_KEY = 'activeGame';
+
+export async function getSavedGame(): Promise<SavedGame | null> {
+  return kvGet<SavedGame | null>(SAVED_KEY, null);
+}
+
+export async function clearSavedGame(): Promise<void> {
+  await kvSet(SAVED_KEY, null);
+}
+
+export function resumeSavedGame(saved: SavedGame): GameSession {
+  return startGame(saved.options, { moves: saved.moves, remaining: saved.remaining, createdAt: saved.createdAt, uuid: saved.uuid });
+}
+
+/** Record an unfinished game as resigned (keeps ladder matches honest). */
+export function resignSavedGame(saved: SavedGame): void {
+  const s = resumeSavedGame(saved);
+  s.resign();
+  setActiveSession(null);
+}
+
+export function startGame(o: StartOptions, restore?: NonNullable<ConstructorParameters<typeof GameSession>[0]['restore']>): GameSession {
   const userColor: Color = o.color === 'random' ? (Math.random() < 0.5 ? 'w' : 'b') : o.color;
   const opponent = createOpponent(o.opponentId, getTimeControl(o.tcId).category);
   let resolveSaved!: (id: number) => void;
@@ -48,10 +80,16 @@ export function startGame(o: StartOptions): GameSession {
     mode: o.mode,
     ...(o.matchId ? { matchId: o.matchId } : {}),
     ...(o.rungIndex !== undefined ? { rungIndex: o.rungIndex } : {}),
+    ...(restore ? { restore } : {}),
     onMove: (_m, info) => {
       if (o.sound) playMoveSound(info);
+      if (!session.over) {
+        const snap = session.snapshot();
+        void kvSet<SavedGame>(SAVED_KEY, { options: { ...o, color: userColor }, ...snap, opponentName: opponent.info.name });
+      }
     },
     onEnd: async (rec) => {
+      await clearSavedGame();
       // Games with no user moves are aborted, not recorded.
       const userMoves = rec.moves.filter((m) => m.color === userColor).length;
       if (userMoves === 0) {

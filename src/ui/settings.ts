@@ -16,6 +16,7 @@ export interface Settings {
   playerName: string;
   lastTcId: string;
   lastColor: 'w' | 'b' | 'random';
+  theme: 'dark' | 'light' | 'system';
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -33,6 +34,7 @@ export const DEFAULT_SETTINGS: Settings = {
   playerName: 'You',
   lastTcId: '5+3',
   lastColor: 'random',
+  theme: 'dark',
 };
 
 export interface SettingsCtx {

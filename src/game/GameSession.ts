@@ -18,6 +18,8 @@ export interface SessionOptions {
   now?: () => number;
   onMove?: (m: MoveRecord, info: { capture: boolean; check: boolean; byUser: boolean }) => void;
   onEnd?: (record: Omit<GameRecord, 'id'>) => void;
+  /** Resume an unfinished game (after a reload): moves so far and remaining clocks. */
+  restore?: { moves: MoveRecord[]; remaining: Record<Color, number>; createdAt: number; uuid: string };
 }
 
 const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
@@ -51,8 +53,18 @@ export class GameSession {
     this.chess = new Chess(this.startFen);
     this.clock = createClock(opts.tc.base, opts.tc.inc);
     this.now = opts.now ?? (() => performance.timeOrigin + performance.now());
-    this.createdAt = Date.now();
-    this.uuid = typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : String(Math.random()).slice(2);
+    this.createdAt = opts.restore?.createdAt ?? Date.now();
+    this.uuid = opts.restore?.uuid ?? (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : String(Math.random()).slice(2));
+    if (opts.restore) {
+      for (const m of opts.restore.moves) this.chess.move({ from: m.uci.slice(0, 2), to: m.uci.slice(2, 4), promotion: m.uci[4] });
+      this.moves = [...opts.restore.moves];
+      this.clock = { ...this.clock, remaining: { ...opts.restore.remaining } };
+    }
+  }
+
+  /** Serializable snapshot for resuming after a reload. */
+  snapshot(): { moves: MoveRecord[]; remaining: Record<Color, number>; createdAt: number; uuid: string } {
+    return { moves: this.moves, remaining: { w: this.remaining('w'), b: this.remaining('b') }, createdAt: this.createdAt, uuid: this.uuid };
   }
 
   subscribe = (cb: () => void): (() => void) => {

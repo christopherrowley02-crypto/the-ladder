@@ -5,6 +5,7 @@ import { personality } from '../../bots/personalities';
 import { DEFAULT_PROGRESS, getProgress } from '../../ladder/progress';
 import { navigate } from '../router';
 import { lichessToChesscom } from '../../profile/conversion';
+import { Banners } from '../components/Banners';
 
 export function ratingText(b: BotDef, cat: 'bullet' | 'blitz' | 'rapid' = 'blitz'): { main: string; cc: string; measured: boolean } {
   const r = botRating(b, cat);
@@ -20,6 +21,7 @@ export function LadderScreen() {
 
   return (
     <div className="screen narrow">
+      <Banners />
       <div className="ladder-hero card">
         <div className="muted small">Your rung</div>
         <div className="hero-title">
