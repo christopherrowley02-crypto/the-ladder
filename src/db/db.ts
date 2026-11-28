@@ -41,6 +41,8 @@ export class LadderDB extends Dexie {
 }
 
 export const db = new LadderDB();
+// Debug/automation handle (used by the headless browser checks).
+(globalThis as { __ladderDb?: LadderDB }).__ladderDb = db;
 
 export async function kvGet<T>(key: string, fallback: T): Promise<T> {
   const row = await db.kv.get(key);

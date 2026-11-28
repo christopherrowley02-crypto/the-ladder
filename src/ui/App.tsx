@@ -11,6 +11,7 @@ import { BotScreen } from './screens/BotScreen';
 import './registerHooks';
 
 const AnalysisScreen = lazy(() => import('./screens/AnalysisScreen'));
+const ProfileScreen = lazy(() => import('./screens/ProfileScreen'));
 
 const NAV = [
   { path: '', label: 'Ladder', icon: '▲' },
@@ -53,7 +54,14 @@ export function App() {
       screen = <PlayScreen query={route.query} />;
       break;
     case 'history':
-      screen = <HistoryScreen />;
+      screen = <HistoryScreen query={route.query} />;
+      break;
+    case 'profile':
+      screen = (
+        <Suspense fallback={<div className="muted">Loading…</div>}>
+          <ProfileScreen />
+        </Suspense>
+      );
       break;
     case 'game':
       screen = (

@@ -1081,3 +1081,153 @@ a {
 .focus-point p {
   margin: 4px 0;
 }
+
+/* ---------- Profile & history ---------- */
+
+.profile {
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.profile-grid {
+  display: grid;
+  gap: 0 12px;
+}
+
+@media (min-width: 900px) {
+  .profile-grid {
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+}
+
+.hero-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.hero-top h2 {
+  margin: 0;
+}
+
+.rating-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 12px 0 6px;
+}
+
+.rating-block {
+  background: var(--bg-elev2);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 12px;
+  cursor: pointer;
+}
+
+.rating-block.active {
+  border-color: var(--accent);
+}
+
+.rating-big {
+  font-size: 2rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.rating-range {
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.how summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 600;
+  margin-top: 8px;
+}
+
+.insights {
+  padding-left: 18px;
+  margin: 4px 0;
+}
+
+.insights li {
+  margin-bottom: 6px;
+}
+
+.insights li.strength::marker {
+  color: var(--good);
+}
+
+.insights li.weakness::marker {
+  color: var(--warn);
+}
+
+.imp-list {
+  list-style: none;
+  padding: 0;
+  margin: 4px 0 10px;
+}
+
+.imp-list li {
+  margin-bottom: 4px;
+}
+
+.imp-list li.up span {
+  color: var(--good);
+}
+
+.imp-list li.down span {
+  color: var(--bad);
+}
+
+.stat-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-table th {
+  text-align: left;
+  color: var(--muted);
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.stat-table td,
+.stat-table th {
+  padding: 5px 6px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+
+.search {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--bg-elev2);
+  color: var(--text);
+  font: inherit;
+}
+
+.filter-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.game-row-acc {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  color: var(--muted);
+}

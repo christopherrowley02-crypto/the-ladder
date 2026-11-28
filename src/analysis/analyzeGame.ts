@@ -43,6 +43,11 @@ export interface MoveAnalysis {
   unusual: string | null;
   timeSpentMs: number;
   clockAfterMs: number | null;
+  /**
+   * Style flags: '+' check, 'x' capture, 'S' material offered (sound or not), 'P' pawn storm,
+   * 'Q' queen trade, 'O' castled kingside, 'o' castled queenside, 'K' king walk, 'F' flank thrust.
+   */
+  flags?: string;
 }
 
 export interface CriticalMoment {
@@ -214,6 +219,15 @@ export function buildAnalysis(game: GameRecord, evals: PositionEval[], preset: A
       unusual: cls === 'creative' ? (f.flankThrust ? 'flank pawn thrust' : f.rim ? 'knight to the rim' : f.kingWalk ? 'king walk' : f.promotion ? 'underpromotion' : f.retreat ? 'retreat to the back rank' : 'declined a capture') : null,
       timeSpentMs: game.moves[i]!.timeSpentMs,
       clockAfterMs: game.moves[i]!.clockAfterMs,
+      flags:
+        (f.check ? '+' : '') +
+        (f.capture ? 'x' : '') +
+        (f.materialRisk >= 1 ? 'S' : '') +
+        (f.pawnStorm ? 'P' : '') +
+        (f.queenTrade ? 'Q' : '') +
+        (mv.isKingsideCastle() ? 'O' : mv.isQueensideCastle() ? 'o' : '') +
+        (f.kingWalk ? 'K' : '') +
+        (f.flankThrust ? 'F' : ''),
     });
   }
 
