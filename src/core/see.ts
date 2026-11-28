@@ -72,3 +72,18 @@ export function maxHanging(chess: Chess): { square: Square | null; gain: number 
     }
   return best;
 }
+
+/** Exchange gain available to the side to move against every enemy piece (square → gain > 0). */
+export function hangingMap(chess: Chess): Map<string, number> {
+  const me = chess.turn();
+  const victim = me === 'w' ? 'b' : 'w';
+  const out = new Map<string, number>();
+  for (const row of chess.board())
+    for (const p of row) {
+      if (!p || p.color !== victim || p.type === 'k') continue;
+      if (!chess.isAttacked(p.square, me)) continue;
+      const g = exchangeGain(chess, p.square);
+      if (g > 0) out.set(p.square, g);
+    }
+  return out;
+}

@@ -1,6 +1,6 @@
 import { Chess, type Move, type Square } from 'chess.js';
 import { PIECE_VALUE, majorsAndMinors } from '../core/material';
-import { exchangeGain, maxHanging } from '../core/see';
+import { exchangeGain, hangingMap, maxHanging } from '../core/see';
 
 /** Descriptive features of a candidate move, used for personality bias and "human appeal". */
 export interface MoveFeatures {
@@ -15,6 +15,8 @@ export interface MoveFeatures {
   exchange: number;
   /** Biggest material the opponent can win anywhere after this move. */
   leavesHanging: number;
+  /** Square of that piece (null if nothing hangs). */
+  hangingSquare: string | null;
   /** Material the opponent can win after this move, net of what we captured. */
   materialRisk: number;
   /** Puts ≥2 points of material at risk (sound or not is decided by the engine). */
@@ -33,10 +35,14 @@ export interface MoveFeatures {
   developing: boolean;
   centerPawn: boolean;
   flankPawn: boolean;
+  /** Wing pawn advancing to its 4th rank or beyond (h4, g4, b4, a5…) — not a modest a3/h3. */
+  flankThrust: boolean;
   rim: boolean;
   kingWalk: boolean;
-  /** Number of enemy pieces (value ≥ 3, or undefended) newly attacked by the moved piece. */
+  /** Number of enemy pieces (worth more than the mover, or undefended; king counts) attacked by the moved piece. */
   threats: number;
+  /** Their squares. */
+  threatened: string[];
   /** Moves the same piece that moved last time. */
   samePiece: boolean;
   earlyQueen: boolean;
@@ -51,19 +57,19 @@ const fileIdx = (sq: string) => files.indexOf(sq[0]!);
 const rankIdx = (sq: string) => Number(sq[1]) - 1;
 const dist = (a: string, b: string) => Math.max(Math.abs(fileIdx(a) - fileIdx(b)), Math.abs(rankIdx(a) - rankIdx(b)));
 
-/** Enemy pieces attacked by the piece on `sq` that are worth more than it, or undefended. */
-function threatsFrom(chess: Chess, sq: Square, color: 'w' | 'b'): number {
+/** Enemy pieces attacked by the piece on `sq` that are worth more than it, or undefended (king included if in check). */
+export function threatenedBy(chess: Chess, sq: Square, color: 'w' | 'b'): string[] {
   const them = color === 'w' ? 'b' : 'w';
   const mover = chess.get(sq);
   const mv = PIECE_VALUE[mover?.type ?? 'p'] ?? 0;
-  let n = 0;
+  const out: string[] = [];
   for (const row of chess.board())
     for (const p of row) {
-      if (!p || p.color !== them || p.type === 'k') continue;
+      if (!p || p.color !== them) continue;
       if (!chess.attackers(p.square, color).includes(sq)) continue;
-      if ((PIECE_VALUE[p.type] ?? 0) > mv || !chess.isAttacked(p.square, them)) n++;
+      if (p.type === 'k' || (PIECE_VALUE[p.type] ?? 0) > mv || !chess.isAttacked(p.square, them)) out.push(p.square);
     }
-  return n;
+  return out;
 }
 
 export interface FeatureContext {
@@ -79,6 +85,8 @@ export interface FeatureContext {
 interface PositionCache {
   fen: string;
   hangingBefore: { square: Square | null; gain: number };
+  /** Our pieces the opponent could already win something from (square → gain). */
+  hangingBeforeMap: Map<string, number>;
   enemyKing: string;
   myKing: string;
   mm: number;
@@ -94,14 +102,18 @@ function positionCache(fen: string, ctx: FeatureContext): PositionCache {
   parts[1] = them;
   parts[3] = '-';
   let hangingBefore: PositionCache['hangingBefore'] = { square: null, gain: 0 };
+  let hangingBeforeMap = new Map<string, number>();
   try {
-    hangingBefore = maxHanging(new Chess(parts.join(' '), { skipValidation: true }));
+    const flipped = new Chess(parts.join(' '), { skipValidation: true });
+    hangingBefore = maxHanging(flipped);
+    hangingBeforeMap = hangingMap(flipped);
   } catch {
     /* side-to-move flip can be illegal (in check); treat as nothing hanging */
   }
   const cache: PositionCache = {
     fen,
     hangingBefore,
+    hangingBeforeMap,
     enemyKing: chess.findPiece({ type: 'k', color: them })[0]!,
     myKing: chess.findPiece({ type: 'k', color: me })[0]!,
     mm: majorsAndMinors(fen),
@@ -119,15 +131,20 @@ export function moveFeatures(fen: string, mv: Move, ctx: FeatureContext): MoveFe
   const chess = new Chess(fen);
   const me = chess.turn();
   const pc = positionCache(fen, ctx);
-  const { enemyKing, myKing, hangingBefore, mm } = pc;
+  const { enemyKing, myKing, hangingBefore, hangingBeforeMap, mm } = pc;
 
   const captured = mv.captured ? (PIECE_VALUE[mv.captured] ?? 0) : 0;
   chess.move(mv);
   const check = chess.inCheck();
   const lossOnSquare = exchangeGain(chess, mv.to);
   const hangingAfter = maxHanging(chess);
+  // Material *newly* put at risk by this move (pieces already en prise don't count;
+  // the moved piece counts in full at its new square).
+  let newRisk = 0;
+  for (const [sq, g] of hangingMap(chess)) newRisk = Math.max(newRisk, g - (sq === mv.to ? 0 : (hangingBeforeMap.get(sq) ?? 0)));
+  const threatened = threatenedBy(chess, mv.to, me);
   const exchange = captured + (mv.promotion ? (PIECE_VALUE[mv.promotion] ?? 0) - 1 : 0) - lossOnSquare;
-  const threats = threatsFrom(chess, mv.to, me);
+  const threats = threatened.length;
   const repeats = !!ctx.seen?.has(positionKey(chess.fen()));
   chess.undo();
 
@@ -140,8 +157,10 @@ export function moveFeatures(fen: string, mv: Move, ctx: FeatureContext): MoveFe
   const ownBackRank = me === 'w' ? '1' : '8';
   const opening = ctx.ply < 20;
   const promoGain = mv.promotion ? (PIECE_VALUE[mv.promotion] ?? 0) - 1 : 0;
-  // Material put at risk: the opponent's best capture anywhere minus what we just took.
-  const materialRisk = Math.max(0, hangingAfter.gain - captured - promoGain);
+  // Material put at risk by this move, net of what we just took. Conservative: it must
+  // be newly exposed (per square) AND raise the total the opponent could win, so
+  // rescuing a rook at the cost of a pawn is not a "sacrifice".
+  const materialRisk = Math.max(0, Math.min(newRisk, hangingAfter.gain - hangingBefore.gain) - captured - promoGain);
 
   return {
     uci: mv.lan,
@@ -153,6 +172,7 @@ export function moveFeatures(fen: string, mv: Move, ctx: FeatureContext): MoveFe
     castle,
     exchange,
     leavesHanging: hangingAfter.gain,
+    hangingSquare: hangingAfter.square,
     materialRisk,
     sacrifice: materialRisk >= 2 && !castle,
     trade: !!mv.captured && mv.piece !== 'p' && Math.abs(captured - pv) <= 0 && lossOnSquare > 0,
@@ -165,9 +185,11 @@ export function moveFeatures(fen: string, mv: Move, ctx: FeatureContext): MoveFe
     developing: (mv.piece === 'n' || mv.piece === 'b') && mv.from[1] === ownBackRank && opening,
     centerPawn: isPawn && (mv.from[0] === 'd' || mv.from[0] === 'e') && forward > 0,
     flankPawn: isPawn && 'abgh'.includes(mv.from[0]!) && forward > 0 && mm > 6,
+    flankThrust: isPawn && 'abgh'.includes(mv.from[0]!) && forward > 0 && mm > 6 && (me === 'w' ? rankIdx(mv.to) >= 3 : rankIdx(mv.to) <= 4),
     rim: mv.piece === 'n' && (mv.to[0] === 'a' || mv.to[0] === 'h'),
     kingWalk: mv.piece === 'k' && !castle && mm > 6,
     threats,
+    threatened,
     samePiece: !!ctx.lastOwnMove && ctx.lastOwnMove.slice(2, 4) === mv.from,
     earlyQueen: mv.piece === 'q' && ctx.ply < 12,
     rescues: hangingBefore.gain >= 2 && hangingBefore.square === mv.from && lossOnSquare < hangingBefore.gain,

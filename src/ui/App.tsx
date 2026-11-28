@@ -1,14 +1,16 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { useRoute, navigate } from './router';
 import { DEFAULT_SETTINGS, SettingsContext, type Settings } from './settings';
 import { kvGet, kvSet, requestPersistence } from '../db/db';
 import { PlayScreen } from './screens/PlayScreen';
 import { HistoryScreen } from './screens/HistoryScreen';
-import { GameReviewScreen } from './screens/GameReviewScreen';
+import { analysisQueue } from '../analysis/queue';
 import { useActiveSession } from './activeGame';
 import { LadderScreen } from './screens/LadderScreen';
 import { BotScreen } from './screens/BotScreen';
 import './registerHooks';
+
+const AnalysisScreen = lazy(() => import('./screens/AnalysisScreen'));
 
 const NAV = [
   { path: '', label: 'Ladder', icon: '▲' },
@@ -26,8 +28,11 @@ export function App() {
 
   useEffect(() => {
     void kvGet<Partial<Settings>>('settings', {}).then((s) => {
-      setSettings({ ...DEFAULT_SETTINGS, ...s });
+      const full = { ...DEFAULT_SETTINGS, ...s };
+      setSettings(full);
+      analysisQueue.preset = full.analysisPreset;
       setLoaded(true);
+      void analysisQueue.resume();
     });
     void requestPersistence();
   }, []);
@@ -35,6 +40,7 @@ export function App() {
   const update = (patch: Partial<Settings>) => {
     setSettings((prev) => {
       const next = { ...prev, ...patch };
+      analysisQueue.preset = next.analysisPreset;
       void kvSet('settings', next);
       return next;
     });
@@ -50,7 +56,11 @@ export function App() {
       screen = <HistoryScreen />;
       break;
     case 'game':
-      screen = <GameReviewScreen id={Number(route.path[1])} />;
+      screen = (
+        <Suspense fallback={<div className="muted">Loading…</div>}>
+          <AnalysisScreen id={Number(route.path[1])} />
+        </Suspense>
+      );
       break;
     case 'bot':
       screen = <BotScreen id={route.path[1] ?? ''} />;

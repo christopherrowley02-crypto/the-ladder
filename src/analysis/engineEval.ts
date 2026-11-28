@@ -55,7 +55,7 @@ export async function evaluateGame(
   startFen: string,
   uciMoves: string[],
   budget: { nodes: number; multipv: number },
-  onProgress?: (done: number, total: number) => void,
+  onProgress?: (done: number, total: number, latest: PositionEval) => void,
   signal?: { aborted: boolean },
 ): Promise<PositionEval[]> {
   await engine.newGame();
@@ -71,7 +71,7 @@ export async function evaluateGame(
       const r = await engine.search({ fen: startFen, moves: uciMoves.slice(0, i), nodes: budget.nodes, multipv: budget.multipv });
       out.push({ lines: r.lines.map((l) => toLine(l.score, l.pv)), depth: r.depth });
     }
-    onProgress?.(i + 1, total);
+    onProgress?.(i + 1, total, out[out.length - 1]!);
     const m = uciMoves[i];
     if (m) chess.move({ from: m.slice(0, 2), to: m.slice(2, 4), promotion: m[4] });
   }
