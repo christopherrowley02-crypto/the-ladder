@@ -1,7 +1,10 @@
 import { createRequire } from 'node:module';
 import { EngineClient, type EngineTransport } from './EngineClient';
 
-/** Node.js transport (scripts and integration tests) using the same lite engine as the browser. */
+/**
+ * Node.js transport (scripts and integration tests) using the same lite engine as the browser.
+ * Note: the Emscripten build can only be instantiated once per process.
+ */
 export function createNodeTransport(): EngineTransport {
   const require = createRequire(import.meta.url);
   const enginePath = require.resolve('stockfish/bin/stockfish-19-lite-single.js');

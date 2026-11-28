@@ -10,6 +10,8 @@ const subs = new Set<() => void>();
 
 export function setActiveSession(s: GameSession | null): void {
   active = s;
+  // Debug/automation handle (used by the headless browser checks).
+  (globalThis as { __ladderSession?: GameSession | null }).__ladderSession = s;
   for (const f of subs) f();
 }
 

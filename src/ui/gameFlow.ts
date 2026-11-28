@@ -37,7 +37,7 @@ export function savedIdOf(s: GameSession): Promise<number> | undefined {
 
 export function startGame(o: StartOptions): GameSession {
   const userColor: Color = o.color === 'random' ? (Math.random() < 0.5 ? 'w' : 'b') : o.color;
-  const opponent = createOpponent(o.opponentId);
+  const opponent = createOpponent(o.opponentId, getTimeControl(o.tcId).category);
   let resolveSaved!: (id: number) => void;
   const saved = new Promise<number>((r) => (resolveSaved = r));
   const session = new GameSession({

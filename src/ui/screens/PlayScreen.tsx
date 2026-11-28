@@ -22,14 +22,14 @@ export function PlayScreen({ query }: { query: URLSearchParams }) {
 function Setup({ query }: { query: URLSearchParams }) {
   const { settings, update } = useSettings();
   const choices = opponentChoices();
-  const [opp, setOpp] = useState(query.get('opp') ?? choices[0]?.id ?? 'stockfish');
+  const [opp, setOpp] = useState(query.get('opp') ?? choices[0]?.id ?? 'pip');
   const [tcId, setTc] = useState(settings.lastTcId);
   const [color, setColor] = useState<'w' | 'b' | 'random'>(settings.lastColor);
   const categories = ['bullet', 'blitz', 'rapid', 'untimed'] as const;
 
   const start = () => {
     update({ lastTcId: tcId, lastColor: color });
-    startGame({ opponentId: opp, tcId, color, mode: 'engine', playerName: settings.playerName, sound: settings.sound });
+    startGame({ opponentId: opp, tcId, color, mode: opp === 'stockfish' ? 'engine' : 'free', playerName: settings.playerName, sound: settings.sound });
   };
 
   return (
@@ -37,17 +37,14 @@ function Setup({ query }: { query: URLSearchParams }) {
       <h1>New game</h1>
       <section className="card">
         <h2>Opponent</h2>
-        <div className="choice-list">
+        <select className="select" value={opp} onChange={(e) => setOpp(e.target.value)} aria-label="Opponent">
           {choices.map((c) => (
-            <label key={c.id} className={`choice${opp === c.id ? ' selected' : ''}`}>
-              <input type="radio" name="opp" checked={opp === c.id} onChange={() => setOpp(c.id)} />
-              <div>
-                <div className="choice-title">{c.name}</div>
-                <div className="muted small">{c.description}</div>
-              </div>
-            </label>
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
           ))}
-        </div>
+        </select>
+        <p className="muted small">{choices.find((c) => c.id === opp)?.description}</p>
       </section>
       <TimeControlPicker value={tcId} onChange={setTc} categories={categories} />
       <ColorPicker value={color} onChange={setColor} />

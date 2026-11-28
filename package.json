@@ -12,7 +12,9 @@
     "typecheck": "tsc -b --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "postinstall": "node scripts/copy-engine.mjs"
+    "postinstall": "node scripts/copy-engine.mjs",
+    "calibrate": "tsx scripts/calibrate.ts",
+    "fetch-human": "tsx scripts/fetch-human.ts"
   },
   "dependencies": {
     "chess.js": "^1.4.0",

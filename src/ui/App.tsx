@@ -60,6 +60,13 @@ export function App() {
           <button className="brand" onClick={() => navigate('/')}>
             The Ladder
           </button>
+          <nav className="top-nav" aria-label="Main">
+            {NAV.map((n) => (
+              <button key={n.path} className={`top-nav-btn${top === n.path ? ' active' : ''}`} onClick={() => navigate('/' + n.path)}>
+                {n.label}
+              </button>
+            ))}
+          </nav>
           {active && !active.over && top !== 'play' && (
             <button className="btn small primary" onClick={() => navigate('/play')}>
               Game in progress →
