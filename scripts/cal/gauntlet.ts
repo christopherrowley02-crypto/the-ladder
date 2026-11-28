@@ -8,7 +8,7 @@ import { createNodeEngine } from '../../src/engine/nodeTransport';
 import { decideMove } from '../../src/bots/decide';
 import { getBot } from '../../src/bots/roster';
 import { mulberry32 } from '../../src/core/rng';
-import { buildJobs, DATA, loadSkills, START } from './common';
+import { buildJobs, DATA, iterFile, loadSkills, START } from './common';
 import type { EngineClient } from '../../src/engine/EngineClient';
 
 const args = process.argv.slice(2);
@@ -17,12 +17,12 @@ const shard = num('--shard', 0);
 const of = num('--of', 1);
 const games = num('--games', 40);
 const anchor = num('--anchor', 6);
-const out = `${DATA}/gauntlet.shard${shard}.jsonl`;
+const out = `${DATA}/${iterFile('gauntlet')}.shard${shard}.jsonl`;
 
 // Resume across any previous sharding: a job is done if any shard file has it.
 const done = new Set<string>();
 for (let k = 0; k < 16; k++) {
-  const f = `${DATA}/gauntlet.shard${k}.jsonl`;
+  const f = `${DATA}/${iterFile('gauntlet')}.shard${k}.jsonl`;
   if (existsSync(f)) for (const l of readFileSync(f, 'utf8').split('\n').filter(Boolean)) done.add((JSON.parse(l) as { id: string }).id);
 }
 const jobs = buildJobs(games, anchor).filter((_, i) => i % of === shard).filter((j) => !done.has(j.id));

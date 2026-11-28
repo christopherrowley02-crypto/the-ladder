@@ -5,6 +5,13 @@ import { ccToLichess } from '../../src/profile/conversion';
 
 export const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 export const DATA = 'calibration-data';
+/**
+ * Calibration iteration (CAL_ITER env, default 1). Iteration 1 files are named
+ * gauntlet.shardK.jsonl; later iterations gauntlet-itN.shardK.jsonl, so re-tuned skills
+ * get fresh games. Skills for the run come from calibration-data/skills.json.
+ */
+export const ITER = Number(process.env.CAL_ITER ?? 1);
+export const iterFile = (base: string) => (ITER === 1 ? base : `${base}-it${ITER}`);
 
 /** Skills used for the current calibration iteration (bot id → skill). */
 export function loadSkills(): Record<string, number> {

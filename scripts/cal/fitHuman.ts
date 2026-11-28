@@ -65,6 +65,8 @@ export interface FitReport {
   cat: RatedCategory;
   model: CategoryModel;
   resolution: number;
+  /** Per-game Pearson correlation between the feature and rating. */
+  r: number;
   bins: Array<{ center: number; n: number; mean: number; implied: number }>;
 }
 
@@ -112,5 +114,7 @@ export function fitCategory(sides: HumanSide[], cat: RatedCategory, feature: Qua
     res += Math.abs(slope(model, r)) / sigmaAt(model, r);
     k++;
   }
-  return { feature, cat, model, resolution: k ? res / k : 0, bins };
+  const sx = Math.sqrt(xs.reduce((a, x) => a + (x - mx) ** 2, 0) / xs.length);
+  const sy = Math.sqrt(ys.reduce((a, y) => a + (y - my) ** 2, 0) / ys.length);
+  return { feature, cat, model, resolution: k ? res / k : 0, r: (b1 * sx) / sy, bins };
 }

@@ -6,7 +6,7 @@
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import { createNodeEngine } from '../../src/engine/nodeTransport';
 import { analyzeCompact } from '../lib/compactAnalysis';
-import { DATA } from './common';
+import { DATA, iterFile } from './common';
 import { ROSTER } from '../../src/bots/roster';
 
 const args = process.argv.slice(2);
@@ -14,7 +14,7 @@ const num = (k: string, d: number) => (args.includes(k) ? Number(args[args.index
 const shard = num('--shard', 0);
 const of = num('--of', 1);
 const perBot = num('--per-bot', 14);
-const out = `${DATA}/bot-analysis.shard${shard}.jsonl`;
+const out = `${DATA}/${iterFile('bot-analysis')}.shard${shard}.jsonl`;
 
 interface G {
   id: string;
@@ -26,7 +26,7 @@ interface G {
 export function loadGauntlet(): G[] {
   const games: G[] = [];
   for (let k = 0; k < 16; k++) {
-    const f = `${DATA}/gauntlet.shard${k}.jsonl`;
+    const f = `${DATA}/${iterFile('gauntlet')}.shard${k}.jsonl`;
     if (existsSync(f)) for (const l of readFileSync(f, 'utf8').split('\n').filter(Boolean)) games.push(JSON.parse(l) as G);
   }
   return games;
@@ -34,7 +34,7 @@ export function loadGauntlet(): G[] {
 
 const done = new Set<string>();
 for (let k = 0; k < 16; k++) {
-  const f = `${DATA}/bot-analysis.shard${k}.jsonl`;
+  const f = `${DATA}/${iterFile('bot-analysis')}.shard${k}.jsonl`;
   if (existsSync(f)) for (const l of readFileSync(f, 'utf8').split('\n').filter(Boolean)) done.add((JSON.parse(l) as { id: string }).id);
 }
 // Select bot-vs-bot games so each bot appears in ≥ perBot analysed games (adjacent pairs first).

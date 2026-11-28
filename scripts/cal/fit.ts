@@ -11,7 +11,7 @@ import type { RatedCategory } from '../../src/core/timeControl';
 import { gameFeature, qualityRating, type QualityModel } from '../../src/profile/qualityModel';
 import { lichessToChesscom } from '../../src/profile/conversion';
 import { bootstrapCI, fitElo, type Result } from './bt';
-import { DATA, loadSkills, targetLichessBlitz, SF_LEVELS } from './common';
+import { DATA, ITER, iterFile, loadSkills, targetLichessBlitz, SF_LEVELS } from './common';
 import { fitCategory, loadHumanSides, type FitReport } from './fitHuman';
 import { sidesOf } from './compact';
 
@@ -52,7 +52,7 @@ interface GG {
   result: number;
   reason: string;
 }
-const gauntlet = readJsonl<GG>('gauntlet');
+const gauntlet = readJsonl<GG>(iterFile('gauntlet'));
 const botGames = gauntlet.filter((g) => !g.white.startsWith('sf') && !g.black.startsWith('sf'));
 const results: Result[] = botGames.map((g) => ({ a: g.white, b: g.black, score: g.result }));
 const prior: Record<string, { mean: number; sd: number }> = {};
@@ -76,7 +76,7 @@ interface BA {
   black: string;
   plies: Array<[number, number, number]>;
 }
-const botAnalyses = readJsonl<BA>('bot-analysis');
+const botAnalyses = readJsonl<BA>(iterFile('bot-analysis'));
 const botFeatures = new Map<string, number[]>();
 for (const g of botAnalyses) {
   const s = sidesOf(g.plies);
@@ -178,7 +178,7 @@ const lines: string[] = [];
 const L = (s = '') => lines.push(s);
 L('# Calibration report');
 L();
-L(`Generated ${new Date().toISOString()} by \`npm run calibrate\` (scripts/cal/fit.ts). All ratings are on the **Lichess** scale unless marked; Chess.com equivalents use the ChessGoals table (approximate).`);
+L(`Generated ${new Date().toISOString()} by \`npm run calibrate\` (scripts/cal/fit.ts), calibration iteration ${ITER}. All ratings are on the **Lichess** scale unless marked; Chess.com equivalents use the ChessGoals table (approximate).`);
 L();
 L('## Method (summary)');
 L();
@@ -242,6 +242,17 @@ for (let i = 1; i < ROSTER.length; i++) {
   const ci = Math.sqrt((btCI[a] ?? 0) ** 2 + (btCI[b] ?? 0) ** 2);
   L(`| ${ROSTER[i - 1]!.name} → ${ROSTER[i]!.name} | ${r0(d)} | ±${r0(ci)} | ${d > ci ? 'yes' : d > 0 ? 'ordered, not significant' : '**no — inverted**'} |`);
 }
+L();
+L('## Discussion and limitations');
+L();
+const rs = reports[feature]!.map((r) => `${r.cat} r = ${r.r.toFixed(2)}`).join(', ');
+L(`- **Move quality is a weak per-game signal.** The per-game correlation between ${feature} and rating is ${rs}. One game pins a rating only to within roughly ±1,000 points; the estimate becomes useful over dozens of games. The app therefore leans on results (Glicko-2) early and lets quality contribute as games accumulate, with honest ranges.`);
+L('- **Bots are not humans.** Bot ratings are their bot-vs-bot strength, anchored so that their *move quality* matches humans of the stated rating. A bot can still be stronger or weaker against *you* than a human of the same rating — e.g. if you are good at exploiting its specific error model. The Glicko-2 part of your estimate uses your actual results against the bots, and the quality part is independent of the bots, so both views are shown.');
+L(`- **Adjudication.** ${gauntlet.filter((g) => g.reason === 'adjudicated').length} of ${gauntlet.length} calibration games were adjudicated (a ≥ 7-pawn advantage for 12 plies counts as a win; a dead-level 60-ply stretch after move 60 as a draw). This assumes the leader converts, which slightly flatters stronger bots at the bottom, where real beginners often fail to convert.`);
+const minR = Math.min(...sides.map((s) => s.rating));
+L(`- **Coverage.** The human sample starts at Lichess ${r0(minR)}. Ratings below that (Chess.com ≈ 300–400) are extrapolated along the fitted line; the bottom rungs' labels are least certain.`);
+L('- **Stockfish anchor.** `UCI_Elo` is calibrated against computer opponents at long time controls with the full network; here it runs the lite network at 100 ms/move. Its column is for sanity only.');
+L('- **Reproduce:** `npx tsx scripts/fetch-human.ts` (then `--crawl <cat>` to fill thin rating bins), then `npm run calibrate`. Every step is resumable. Raw per-game results are in `calibration-data/*.jsonl`.');
 L();
 writeFileSync('CALIBRATION.md', lines.join('\n') + '\n');
 console.log(`feature=${feature}; human sides=${sides.length}; bot games=${botGames.length}; analysed bot games=${botAnalyses.length}`);
