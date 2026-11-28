@@ -29,8 +29,8 @@ function readJsonl<T>(prefix: string): T[] {
 
 // ---------- 1. Human quality model ----------
 const sides = loadHumanSides();
-const reports: Record<string, FitReport[]> = { accuracy: [], logLoss: [] };
-for (const feature of ['accuracy', 'logLoss'] as const)
+const reports: Record<string, FitReport[]> = { accuracy: [], logLoss: [], contestedAccuracy: [] };
+for (const feature of ['accuracy', 'logLoss', 'contestedAccuracy'] as const)
   for (const cat of CATS) {
     const r = fitCategory(sides, cat, feature);
     if (r) reports[feature]!.push(r);
@@ -39,7 +39,7 @@ const meanRes = (k: string) => {
   const rs = reports[k]!;
   return rs.length ? rs.reduce((a, r) => a + r.resolution, 0) / rs.length : 0;
 };
-const feature: QualityModel['feature'] = meanRes('accuracy') >= meanRes('logLoss') ? 'accuracy' : 'logLoss';
+const feature = (['contestedAccuracy', 'accuracy', 'logLoss'] as const).reduce((best, k) => (meanRes(k) > meanRes(best) ? k : best));
 const qm: QualityModel = { feature, generatedAt: new Date().toISOString(), categories: {} };
 for (const r of reports[feature]!) qm.categories[r.cat] = r.model;
 writeFileSync('src/data/qualityModel.json', JSON.stringify(qm, null, 2) + '\n');
@@ -84,7 +84,8 @@ for (const g of botAnalyses) {
     [s.w, g.white],
     [s.b, g.black],
   ] as const) {
-    if (q && q.n >= 10) (botFeatures.get(id) ?? botFeatures.set(id, []).get(id)!).push(gameFeature(q, feature));
+    const v = q && q.n >= 10 ? gameFeature(q, feature) : null;
+    if (v !== null) (botFeatures.get(id) ?? botFeatures.set(id, []).get(id)!).push(v);
   }
 }
 const quality: Record<string, Partial<Record<RatedCategory, { rating: number; se: number; games: number }>>> = {};
@@ -182,7 +183,7 @@ L();
 L('## Method (summary)');
 L();
 L('1. **Human sample.** Public rated Lichess arena games (bullet 1+0/2+1, blitz 3+0/5+0, rapid 10+0), usernames stripped, stratified to ≤ 25 games per 100-point rating bin. Every game is analysed with the app’s own STANDARD analysis (150k nodes/position, lite NNUE).');
-L(`2. **Quality model.** Per category we fit the forward curve E[feature | rating] (quadratic) and its per-game spread, then *invert* it. Feature chosen by resolution: **${feature}** (accuracy res ${(meanRes('accuracy') * 1000).toFixed(2)}, logLoss res ${(meanRes('logLoss') * 1000).toFixed(2)} per 1000 rating points per σ).`);
+L(`2. **Quality model.** Per category we fit the forward curve E[feature | rating] (linear) and its per-game spread, then *invert* it. The feature with the best resolution (rating separation per unit of per-game noise) is used: **${feature}**. Resolution per 1000 rating points: contested accuracy ${(meanRes('contestedAccuracy') * 1000).toFixed(2)}, all-move accuracy ${(meanRes('accuracy') * 1000).toFixed(2)}, log mean loss ${(meanRes('logLoss') * 1000).toFixed(2)}. "Contested" = moves played while the mover's win% was between 10 and 90; moves in already-decided positions inflate accuracy and blur the signal.`);
 L('3. **Bot spacing.** Bots play their neighbours one and two rungs away (colours alternating, untimed, same code as the app). Bradley–Terry maximum likelihood with a weak prior (σ = 400) gives relative Elo; 50-round bootstrap gives the intervals.');
 L('4. **Anchoring.** A subset of bot games is analysed exactly like the human games. Each bot’s quality-implied rating per category anchors the BT spacing via a weighted fit `rating = a + b·BT` (b clamped to [0.6, 1.4]).');
 L('5. **Sanity anchor.** Bots near Stockfish’s `UCI_Elo` range also play `UCI_LimitStrength` Stockfish (100 ms/move). `UCI_Elo` is a computer-pool (CCRL-style) scale, so this column is reported for comparison only, not used.');

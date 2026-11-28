@@ -26,16 +26,19 @@ export interface CategoryModel {
   floor: number;
 }
 
+export type QualityFeature = 'accuracy' | 'logLoss' | 'contestedAccuracy';
+
 export interface QualityModel {
-  feature: 'accuracy' | 'logLoss';
+  feature: QualityFeature;
   generatedAt: string | null;
   categories: Partial<Record<RatedCategory, CategoryModel>>;
 }
 
 export const QUALITY_MODEL = model as QualityModel;
 
-/** Per-game feature for one side. Higher is better for both feature kinds. */
-export function gameFeature(q: { accuracy: number; meanLoss: number }, kind: QualityModel['feature']): number {
+/** Per-game feature for one side (higher is better); null if the game carries no signal. */
+export function gameFeature(q: { accuracy: number; meanLoss: number; contestedAccuracy?: number | null }, kind: QualityFeature): number | null {
+  if (kind === 'contestedAccuracy') return q.contestedAccuracy ?? null;
   return kind === 'accuracy' ? q.accuracy : -Math.log(q.meanLoss + 1);
 }
 

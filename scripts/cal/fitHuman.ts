@@ -10,6 +10,7 @@ export interface HumanSide {
   accuracy: number;
   meanLoss: number;
   blunderRate: number;
+  contestedAccuracy: number | null;
   n: number;
 }
 
@@ -26,7 +27,7 @@ export function loadHumanSides(): HumanSide[] {
         [s.b, g.br],
       ] as const) {
         // Very short games say little about quality.
-        if (q && q.n >= 10) out.push({ cat: g.cat, rating, accuracy: q.accuracy, meanLoss: q.meanLoss, blunderRate: q.blunderRate, n: q.n });
+        if (q && q.n >= 10) out.push({ cat: g.cat, rating, accuracy: q.accuracy, meanLoss: q.meanLoss, blunderRate: q.blunderRate, contestedAccuracy: q.contestedAccuracy, n: q.n });
       }
     }
   }
@@ -68,23 +69,19 @@ export interface FitReport {
 }
 
 export function fitCategory(sides: HumanSide[], cat: RatedCategory, feature: QualityModel['feature']): FitReport | null {
-  const data = sides.filter((s) => s.cat === cat);
+  const data = sides.filter((s) => s.cat === cat && gameFeature(s, feature) !== null);
   if (data.length < 60) return null;
   const xs = data.map((s) => toX(s.rating));
-  const ys = data.map((s) => gameFeature(s, feature));
-  let coef = quadFit(xs, ys);
-  // Keep the curve monotone increasing over the data range; fall back to linear if not.
+  const ys = data.map((s) => gameFeature(s, feature)!);
+  // Linear forward curve: with per-game correlations around 0.3, a quadratic overfits
+  // the sparse ends of the rating range.
+  const mx = xs.reduce((a, b) => a + b, 0) / xs.length;
+  const my = ys.reduce((a, b) => a + b, 0) / ys.length;
+  const b1 = xs.reduce((s, x, i) => s + (x - mx) * (ys[i]! - my), 0) / xs.reduce((s, x) => s + (x - mx) ** 2, 0);
+  if (!(b1 > 0)) return null; // no usable signal
+  const coef: [number, number, number] = [my - b1 * mx, b1, 0];
   const lo = Math.min(...data.map((s) => s.rating));
   const hi = Math.max(...data.map((s) => s.rating));
-  const d = (r: number) => coef[1] + 2 * coef[2] * toX(r);
-  if (d(lo) <= 0 || d(hi) <= 0) {
-    const lin = quadFit(xs, ys, undefined);
-    const mx = xs.reduce((a, b) => a + b, 0) / xs.length;
-    const my = ys.reduce((a, b) => a + b, 0) / ys.length;
-    const b1 = xs.reduce((s, x, i) => s + (x - mx) * (ys[i]! - my), 0) / xs.reduce((s, x) => s + (x - mx) ** 2, 0);
-    coef = [my - b1 * mx, b1, 0];
-    void lin;
-  }
   // Spread: E|resid| · sqrt(pi/2) ≈ σ, linear in x.
   const absRes = data.map((_s, i) => Math.abs(ys[i]! - (coef[0] + coef[1] * xs[i]! + coef[2] * xs[i]! ** 2)) * Math.sqrt(Math.PI / 2));
   const sq = quadFit(xs, absRes);
@@ -96,7 +93,7 @@ export function fitCategory(sides: HumanSide[], cat: RatedCategory, feature: Qua
   for (let c = Math.floor(lo / 100) * 100; c <= hi; c += 100) {
     const inBin = data.filter((s) => s.rating >= c && s.rating < c + 100);
     if (inBin.length < 8) continue;
-    const mean = inBin.reduce((a, s) => a + gameFeature(s, feature), 0) / inBin.length;
+    const mean = inBin.reduce((a, s) => a + gameFeature(s, feature)!, 0) / inBin.length;
     bins.push({ center: c + 50, n: inBin.length, mean, implied: invert(model, mean) });
   }
   // Floor: excess RMS of bin residuals beyond what sampling noise explains.

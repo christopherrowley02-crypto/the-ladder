@@ -29,8 +29,18 @@ export interface SideQuality {
   inaccuracyRate: number;
   mistakeRate: number;
   blunderRate: number;
+  /**
+   * Mean move accuracy over *contested* moves only (mover's win% between 10 and 90
+   * before the move). Moves in already-decided positions inflate accuracy, so this is
+   * the better skill signal (measured on the human sample; see CALIBRATION.md).
+   */
+  contestedAccuracy: number | null;
+  contestedN: number;
   phaseAccuracy: Partial<Record<Phase, { acc: number; n: number }>>;
 }
+
+/** Minimum contested moves for a game to carry a quality signal. */
+export const MIN_CONTESTED = 8;
 
 /** Minimal per-move data needed for quality features (MoveEval or calibration's compact form). */
 export type PlyQuality = Pick<MoveEval, 'ply' | 'color' | 'loss' | 'winBefore' | 'winAfter'>;
@@ -66,6 +76,7 @@ export function sideQuality(moves: PlyQuality[], color: 'w' | 'b', phases: Phase
     e.sum += moveAccuracy(m.loss);
     e.n++;
   }
+  const contested = mine.filter((m) => m.winBefore >= 10 && m.winBefore <= 90);
   const phaseAccuracy: SideQuality['phaseAccuracy'] = {};
   for (const [k, v] of Object.entries(ph)) phaseAccuracy[k as Phase] = { acc: v.sum / v.n, n: v.n };
   return {
@@ -75,6 +86,8 @@ export function sideQuality(moves: PlyQuality[], color: 'w' | 'b', phases: Phase
     inaccuracyRate: inacc / mine.length,
     mistakeRate: mist / mine.length,
     blunderRate: blun / mine.length,
+    contestedAccuracy: contested.length >= MIN_CONTESTED ? contested.reduce((s, m) => s + moveAccuracy(m.loss), 0) / contested.length : null,
+    contestedN: contested.length,
     phaseAccuracy,
   };
 }

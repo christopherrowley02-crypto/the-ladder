@@ -51,7 +51,8 @@ export function computeRatings(games: GameRecord[], analyses: Map<number, GameAn
       rated++;
       const a = g.id !== undefined ? analyses.get(g.id) : undefined;
       const q = a?.quality[a.userColor];
-      if (q && q.n >= 10) feats.push(gameFeature(q, QUALITY_MODEL.feature));
+      const fv = q && q.n >= 10 ? gameFeature(q, QUALITY_MODEL.feature) : null;
+      if (fv !== null) feats.push(fv);
       const qe = qualityRating(feats, cat);
       const est = combine(cat, { rating: gl.rating, rd: gl.rd }, qe ? { rating: qe.rating, se: qe.se, games: qe.games } : null, rated, feats.length);
       if (est && g.id !== undefined) history.push({ gameId: g.id, date: g.createdAt, estimate: est });

@@ -228,8 +228,8 @@ function HowCalculated({ cr }: { cr: CategoryRating }) {
             Lichess players' move quality). {e?.glicko ? `Currently ${r(e.glicko.rating)} ± ${r(e.glicko.rd)} (RD).` : ''}
           </li>
           <li>
-            <strong>Play quality.</strong> How much winning chance your moves cost on average, compared with {qm ? `${qm.n} real ${cr.cat} game-sides` : 'real games'} from Lichess players of
-            known rating, analysed by exactly the same engine settings as your games.{' '}
+            <strong>Play quality.</strong> Your move accuracy in positions that were still contested (not already won or lost), compared with {qm ? `${qm.n} real ${cr.cat} game-sides` : 'real games'} from
+            Lichess players of known rating, analysed with exactly the same engine settings as your games.{' '}
             {e?.quality ? `Currently ${r(e.quality.rating)} ± ${r(e.quality.se)} from ${e.quality.games} games.` : qm ? '' : ' (No quality model for this time control yet.)'} One game says
             little — move quality varies a lot from game to game — so this signal only gains weight over many games.
           </li>
