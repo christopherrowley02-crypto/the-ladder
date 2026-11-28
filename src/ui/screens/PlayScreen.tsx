@@ -12,16 +12,25 @@ import type { GameSession } from '../../game/GameSession';
 import { userScore } from '../../game/types';
 import { materialDiff } from '../../core/material';
 import { playEndSound } from '../sound';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { DEFAULT_PROGRESS, getProgress, nextColor, statusOf } from '../../ladder/progress';
+import { ROSTER } from '../../bots/roster';
+import { db } from '../../db/db';
+import type { MatchStatus } from '../../ladder/match';
 
 export function PlayScreen({ query }: { query: URLSearchParams }) {
   const session = useActiveSession();
-  if (session) return <GameView session={session} />;
+  if (session) return <GameView key={session.uuid} session={session} />;
   return <Setup query={query} />;
 }
 
 function Setup({ query }: { query: URLSearchParams }) {
   const { settings, update } = useSettings();
-  const choices = opponentChoices();
+  const progress = useLiveQuery(() => getProgress(), []) ?? DEFAULT_PROGRESS;
+  const choices = opponentChoices().filter((c) => {
+    const i = ROSTER.findIndex((b) => b.id === c.id);
+    return i < 0 || i <= progress.highestUnlocked;
+  });
   const [opp, setOpp] = useState(query.get('opp') ?? choices[0]?.id ?? 'pip');
   const [tcId, setTc] = useState(settings.lastTcId);
   const [color, setColor] = useState<'w' | 'b' | 'random'>(settings.lastColor);
@@ -34,7 +43,8 @@ function Setup({ query }: { query: URLSearchParams }) {
 
   return (
     <div className="screen narrow">
-      <h1>New game</h1>
+      <h1>Free game</h1>
+      <p className="muted small">Free games never change your ladder position but do count toward your profile and rating estimate. Bots unlock as you climb.</p>
       <section className="card">
         <h2>Opponent</h2>
         <select className="select" value={opp} onChange={(e) => setOpp(e.target.value)} aria-label="Opponent">
@@ -84,10 +94,8 @@ export function TimeControlPicker({
   );
 }
 
-export function ColorPicker({ value, onChange }: { value: 'w' | 'b' | 'random'; onChange: (c: 'w' | 'b' | 'random') => void }) {
-  return (
-    <section className="card">
-      <h2>Your colour</h2>
+export function ColorPicker({ value, onChange, bare }: { value: 'w' | 'b' | 'random'; onChange: (c: 'w' | 'b' | 'random') => void; bare?: boolean }) {
+  const chips = (
       <div className="chips">
         {(
           [
@@ -101,6 +109,12 @@ export function ColorPicker({ value, onChange }: { value: 'w' | 'b' | 'random'; 
           </button>
         ))}
       </div>
+  );
+  if (bare) return <div className="color-row">{chips}</div>;
+  return (
+    <section className="card">
+      <h2>Your colour</h2>
+      {chips}
     </section>
   );
 }
@@ -112,6 +126,7 @@ function GameView({ session }: { session: GameSession }) {
   const [confirmResign, setConfirmResign] = useState(false);
   const [savedId, setSavedId] = useState<number | null>(null);
   const [pending, setPending] = useState<{ from: string; to: string; promotion?: string } | null>(null);
+  const [matchInfo, setMatchInfo] = useState<{ status: MatchStatus; next: 'w' | 'b'; unlockedName?: string } | null>(null);
   const userColor = session.opts.userColor;
   const oppColor = userColor === 'w' ? 'b' : 'w';
   const orientation = (userColor === 'w') !== flipped ? 'white' : 'black';
@@ -123,7 +138,17 @@ function GameView({ session }: { session: GameSession }) {
 
   useEffect(() => {
     if (!session.over) return;
-    void savedIdOf(session)?.then((id) => setSavedId(id));
+    void savedIdOf(session)?.then(async (id) => {
+      setSavedId(id);
+      const matchId = session.opts.matchId;
+      if (!matchId) return;
+      const m = await db.matches.get(matchId);
+      if (!m) return;
+      const st = await statusOf(m);
+      const progress = await getProgress();
+      const unlocked = st.outcome === 'won' && progress.highestUnlocked > m.rungIndex ? ROSTER[m.rungIndex + 1]?.name : undefined;
+      setMatchInfo(unlocked ? { status: st, next: nextColor(m), unlockedName: unlocked } : { status: st, next: nextColor(m) });
+    });
     if (settings.sound) {
       const s = userScore({ result: session.over.result, userColor });
       playEndSound(s === 0.5 ? null : s === 1);
@@ -201,10 +226,40 @@ function GameView({ session }: { session: GameSession }) {
             <div className="muted">
               {result.result} · {terminationText(result.termination)}
             </div>
+            {matchInfo && (
+              <div className="match-line">
+                Match: <strong>{matchInfo.status.userPoints}</strong>–<strong>{matchInfo.status.botPoints}</strong>
+                {matchInfo.status.outcome === 'won' && ' — match won!'}
+                {matchInfo.status.outcome === 'lost' && ' — match lost. Your rung is safe; try again any time.'}
+                {matchInfo.status.outcome === 'drawn' && ' — drawn match. Try again!'}
+                {!matchInfo.status.outcome && (matchInfo.status.tiebreak ? ' — level: sudden death next.' : ` — next game as ${matchInfo.next === 'w' ? 'White' : 'Black'}.`)}
+                {matchInfo.unlockedName && <div className="unlock">New rung unlocked: {matchInfo.unlockedName}</div>}
+              </div>
+            )}
             <div className="btn-row">
-              {savedId !== null && savedId > 0 && (
+              {matchInfo && !matchInfo.status.outcome && (
                 <button
                   className="btn primary"
+                  onClick={() => {
+                    const o = session.opts;
+                    startGame({
+                      opponentId: (o.opponent.info as { botId: string }).botId,
+                      tcId: o.tc.id,
+                      color: matchInfo.next,
+                      mode: 'ladder',
+                      matchId: o.matchId!,
+                      rungIndex: o.rungIndex!,
+                      playerName: settings.playerName,
+                      sound: settings.sound,
+                    });
+                  }}
+                >
+                  Next game
+                </button>
+              )}
+              {savedId !== null && savedId > 0 && (
+                <button
+                  className={`btn${matchInfo && !matchInfo.status.outcome ? '' : ' primary'}`}
                   onClick={() => {
                     setActiveSession(null);
                     navigate(`/game/${savedId}`);
@@ -220,7 +275,7 @@ function GameView({ session }: { session: GameSession }) {
                   navigate(session.opts.mode === 'ladder' ? '/' : '/play');
                 }}
               >
-                {session.opts.mode === 'ladder' ? 'Back to ladder' : 'New game'}
+                {session.opts.mode === 'ladder' ? 'Back to ladder' : 'Done'}
               </button>
             </div>
             {savedId === -1 && <p className="muted small">Game aborted before your first move — not recorded.</p>}

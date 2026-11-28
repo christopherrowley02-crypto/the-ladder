@@ -13,6 +13,8 @@ export interface MatchRecord {
   createdAt: number;
   endedAt?: number;
   tcId: string;
+  /** User's colour in game 1; colours alternate. */
+  firstColor: 'w' | 'b';
 }
 
 export interface KV {

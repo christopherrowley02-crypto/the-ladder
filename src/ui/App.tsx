@@ -6,6 +6,9 @@ import { PlayScreen } from './screens/PlayScreen';
 import { HistoryScreen } from './screens/HistoryScreen';
 import { GameReviewScreen } from './screens/GameReviewScreen';
 import { useActiveSession } from './activeGame';
+import { LadderScreen } from './screens/LadderScreen';
+import { BotScreen } from './screens/BotScreen';
+import './registerHooks';
 
 const NAV = [
   { path: '', label: 'Ladder', icon: '▲' },
@@ -49,8 +52,11 @@ export function App() {
     case 'game':
       screen = <GameReviewScreen id={Number(route.path[1])} />;
       break;
+    case 'bot':
+      screen = <BotScreen id={route.path[1] ?? ''} />;
+      break;
     default:
-      screen = <PlayScreen query={route.query} />;
+      screen = <LadderScreen />;
   }
 
   return (

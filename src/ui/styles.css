@@ -598,3 +598,180 @@ a {
   color: var(--text);
   font: inherit;
 }
+
+/* ---------- Ladder ---------- */
+
+.ladder-hero .hero-title {
+  font-size: 1.35rem;
+  font-weight: 750;
+  margin: 2px 0 4px;
+}
+
+.ladder-progress {
+  display: grid;
+  grid-template-columns: repeat(26, 1fr);
+  gap: 3px;
+  margin-top: 14px;
+}
+
+.lp-seg {
+  height: 8px;
+  border-radius: 3px;
+  background: var(--bg-elev2);
+  border: 1px solid var(--line);
+}
+
+.lp-seg.boss {
+  height: 12px;
+  margin-top: -2px;
+}
+
+.lp-seg.cleared {
+  background: var(--good);
+  border-color: var(--good);
+}
+
+.lp-seg.current {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.tier {
+  margin: 18px 0;
+}
+
+.tier.locked {
+  opacity: 0.55;
+}
+
+.tier-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin-bottom: 8px;
+}
+
+.tier-head h2 {
+  margin: 0;
+}
+
+.rungs {
+  display: grid;
+  gap: 6px;
+}
+
+.rung {
+  display: grid;
+  grid-template-columns: 30px 1fr auto 22px;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--bg-elev);
+  cursor: pointer;
+}
+
+.rung:disabled {
+  cursor: default;
+}
+
+.rung.current {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent) inset;
+}
+
+.rung.boss {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--warn) 10%, var(--bg-elev)), var(--bg-elev));
+}
+
+.rung-no {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.rung-main,
+.rung-rating {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.rung-rating {
+  align-items: flex-end;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+}
+
+.unmeasured {
+  color: var(--muted);
+}
+
+.rung-name {
+  font-weight: 650;
+}
+
+.rung-state {
+  text-align: center;
+  color: var(--good);
+}
+
+.badge {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  vertical-align: middle;
+}
+
+.boss-badge {
+  background: color-mix(in srgb, var(--warn) 25%, transparent);
+  color: var(--warn);
+}
+
+.bot-name {
+  margin: 4px 0 6px;
+}
+
+.chip.static {
+  cursor: default;
+}
+
+.rating-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.rating-cell {
+  background: var(--bg-elev2);
+  border-radius: 10px;
+  padding: 8px 10px;
+}
+
+.rating-num {
+  font-size: 1.3rem;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+.color-row {
+  margin: 6px 0 10px;
+}
+
+.match-line {
+  margin-top: 8px;
+}
+
+.unlock {
+  margin-top: 6px;
+  color: var(--good);
+  font-weight: 650;
+}
