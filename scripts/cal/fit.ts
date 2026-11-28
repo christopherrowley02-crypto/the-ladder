@@ -2,7 +2,6 @@
  * Calibration fit. Reads calibration-data/*.jsonl and writes:
  *   src/data/qualityModel.json   (play quality → rating, used by the app)
  *   src/data/botCalibration.json (bot ratings per category, used by the app)
- *   calibration-data/skills.next.json (proposed skills for the next iteration)
  *   CALIBRATION.md               (human-readable report)
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -98,99 +97,102 @@ for (const b of ROSTER) {
   }
 }
 
-// ---------- 4. Anchor BT spacing to human quality per category ----------
-const anchor: Partial<Record<RatedCategory, { a: number; b: number; seA: number; nBots: number }>> = {};
-const btMean = ROSTER.reduce((s, b) => s + (bt[b.id] ?? 0), 0) / ROSTER.length;
+// ---------- 4. Labels from the human-anchored quality curve ----------
+// Per category, fit Q(s) = q0 + q1·s by weighted least squares over the bots' quality-
+// implied ratings (excluding values pinned at the model's clamps). A bot's label is the
+// curve at its skill plus half of its own residual (its personality's measured effect,
+// shrunk because per-bot estimates are noisy). Bot-vs-bot results (BT) are the cross-check.
+const skills = loadSkills();
+interface Curve {
+  q0: number;
+  q1: number;
+  cov: [[number, number], [number, number]];
+  n: number;
+  floor: number;
+}
+const curves: Partial<Record<RatedCategory, Curve>> = {};
 for (const cat of CATS) {
-  const pts = ROSTER.filter((b) => quality[b.id]?.[cat] && bt[b.id] !== undefined).map((b) => ({ x: bt[b.id]! - btMean, y: quality[b.id]![cat]!.rating, w: 1 / quality[b.id]![cat]!.se ** 2 }));
-  if (pts.length < 3) continue;
-  const W = pts.reduce((s, p) => s + p.w, 0);
-  const mx = pts.reduce((s, p) => s + p.w * p.x, 0) / W;
-  const my = pts.reduce((s, p) => s + p.w * p.y, 0) / W;
-  let slopeB = pts.reduce((s, p) => s + p.w * (p.x - mx) * (p.y - my), 0) / pts.reduce((s, p) => s + p.w * (p.x - mx) ** 2, 0);
-  slopeB = Math.max(0.6, Math.min(1.4, slopeB));
-  const a = my - slopeB * mx;
-  // Uncertainty of the level: residual scatter / sqrt(n), floored by the human model floor.
-  const resid = pts.map((p) => p.y - (a + slopeB * p.x));
-  const rms = Math.sqrt(resid.reduce((s, r) => s + r * r, 0) / pts.length);
-  const seA = Math.max(qm.categories[cat]?.floor ?? 25, rms / Math.sqrt(pts.length));
-  anchor[cat] = { a, b: slopeB, seA, nBots: pts.length };
+  const pts = ROSTER.map((b) => ({ s: skills[b.id]!, q: quality[b.id]?.[cat] })).filter((p): p is { s: number; q: { rating: number; se: number; games: number } } => !!p.q && p.q.rating > 300 && p.q.rating < 3100);
+  if (pts.length < 5) continue;
+  const w = pts.map((p) => 1 / p.q.se ** 2);
+  const W = w.reduce((a, b) => a + b, 0);
+  const ms = pts.reduce((a, p, i) => a + w[i]! * p.s, 0) / W;
+  const mq = pts.reduce((a, p, i) => a + w[i]! * p.q.rating, 0) / W;
+  const sxx = pts.reduce((a, p, i) => a + w[i]! * (p.s - ms) ** 2, 0);
+  const q1 = pts.reduce((a, p, i) => a + w[i]! * (p.s - ms) * (p.q.rating - mq), 0) / sxx;
+  const q0 = mq - q1 * ms;
+  // Parameter covariance, inflated by the residual scatter (reduced chi-square ≥ 1).
+  const chi2 = pts.reduce((a, p, i) => a + w[i]! * (p.q.rating - (q0 + q1 * p.s)) ** 2, 0) / Math.max(1, pts.length - 2);
+  const k = Math.max(1, chi2);
+  const varQ1 = k / sxx;
+  const varMean = k / W;
+  // Covariance in (q0, q1) via the centred parametrisation.
+  const cov: [[number, number], [number, number]] = [
+    [varMean + ms * ms * varQ1, -ms * varQ1],
+    [-ms * varQ1, varQ1],
+  ];
+  curves[cat] = { q0, q1, cov, n: pts.length, floor: qm.categories[cat]?.floor ?? 50 };
 }
 
 // ---------- 5. Final bot ratings ----------
 const bots: Record<string, { skill: number; ratings: Record<RatedCategory, number>; ci: number; games: number }> = {};
-const skills = loadSkills();
+const labelSe: Record<string, number> = {};
 for (const b of ROSTER) {
-  if (bt[b.id] === undefined) continue;
+  if (!Object.keys(curves).length) break;
+  const sk = skills[b.id]!;
   const ratings = {} as Record<RatedCategory, number>;
+  let seBlitz = 200;
   for (const cat of CATS) {
-    const an = anchor[cat] ?? anchor.blitz;
-    ratings[cat] = an ? r0(an.a + an.b * (bt[b.id]! - btMean)) : r0(bt[b.id]!);
+    const c = curves[cat] ?? curves.blitz!;
+    const onCurve = c.q0 + c.q1 * sk;
+    const q = quality[b.id]?.[cat];
+    const usable = q && q.rating > 300 && q.rating < 3100;
+    const resid = usable ? q.rating - onCurve : 0;
+    ratings[cat] = r0(onCurve + 0.5 * resid);
+    const varCurve = c.cov[0][0] + 2 * sk * c.cov[0][1] + sk * sk * c.cov[1][1];
+    const se = Math.sqrt(varCurve + (usable ? (0.5 * q.se) ** 2 : 0) + c.floor ** 2);
+    if (cat === 'blitz') seBlitz = se;
   }
-  const an = anchor.blitz;
-  const ci = an ? r0(Math.sqrt((an.b * (btCI[b.id] ?? 100)) ** 2 + (1.96 * an.seA) ** 2)) : r0(btCI[b.id] ?? 200);
-  bots[b.id] = { skill: Math.round(skills[b.id]! * 1000) / 1000, ratings, ci, games: gamesPer.get(b.id) ?? 0 };
+  labelSe[b.id] = seBlitz;
+  bots[b.id] = { skill: Math.round(sk * 1000) / 1000, ratings, ci: r0(1.96 * seBlitz), games: gamesPer.get(b.id) ?? 0 };
 }
-const haveAnchor = Object.keys(anchor).length > 0;
-writeFileSync(
-  'src/data/botCalibration.json',
-  JSON.stringify({ generatedAt: new Date().toISOString(), scale: 'lichess', anchored: haveAnchor, bots }, null, 2) + '\n',
-);
+const haveAnchor = Object.keys(curves).length > 0;
+if (haveAnchor)
+  writeFileSync('src/data/botCalibration.json', JSON.stringify({ generatedAt: new Date().toISOString(), scale: 'lichess', method: 'human-quality curve; BT cross-check', bots }, null, 2) + '\n');
+const btMean = ROSTER.reduce((s2, b) => s2 + (bt[b.id] ?? 0), 0) / ROSTER.length;
 
-// ---------- 6. Proposed skills for the next iteration ----------
-// Monotone map skill → blitz rating from the measured bots, then invert at each target
-// keeping each bot's personality residual.
-const pts = ROSTER.filter((b) => bots[b.id]).map((b) => ({ id: b.id, s: skills[b.id]!, r: bots[b.id]!.ratings.blitz })).sort((a, b) => a.s - b.s);
-const smooth = pts.map((p, i) => {
-  const win = pts.slice(Math.max(0, i - 2), i + 3);
-  return { s: p.s, r: win.reduce((a, q) => a + q.r, 0) / win.length };
-});
-for (let i = 1; i < smooth.length; i++) smooth[i]!.r = Math.max(smooth[i]!.r, smooth[i - 1]!.r + 1);
-const curve = (s: number) => {
-  if (!smooth.length) return 0;
-  if (s <= smooth[0]!.s) return smooth[0]!.r + (s - smooth[0]!.s) * 2000;
-  for (let i = 1; i < smooth.length; i++) if (s <= smooth[i]!.s) {
-    const a = smooth[i - 1]!, c = smooth[i]!;
-    return a.r + ((s - a.s) / Math.max(1e-9, c.s - a.s)) * (c.r - a.r);
-  }
-  const last = smooth[smooth.length - 1]!;
-  return last.r + (s - last.s) * 2000;
+// Agreement between labels and bot-vs-bot results (Spearman rank correlation).
+const ids = ROSTER.map((b) => b.id).filter((id) => bots[id] && bt[id] !== undefined);
+const rank = (xs: number[]) => {
+  const order = xs.map((x, i) => ({ x, i })).sort((a, b) => a.x - b.x);
+  const rk = new Array(xs.length);
+  order.forEach((o, j) => (rk[o.i] = j));
+  return rk as number[];
 };
-const invCurve = (r: number) => {
-  let lo = -0.3, hi = 1.3;
-  for (let i = 0; i < 50; i++) {
-    const m = (lo + hi) / 2;
-    if (curve(m) < r) lo = m;
-    else hi = m;
-  }
-  return (lo + hi) / 2;
-};
-const next: Record<string, number> = {};
-for (const p of pts) {
-  const b = ROSTER.find((x) => x.id === p.id)!;
-  const resid = p.r - curve(p.s);
-  next[p.id] = Math.round(Math.max(0, Math.min(1, invCurve(targetLichessBlitz(b.designRating) - resid))) * 1000) / 1000;
-}
-writeFileSync(`${DATA}/skills.next.json`, JSON.stringify(next, null, 2) + '\n');
+const ra = rank(ids.map((id) => bots[id]!.ratings.blitz));
+const rb = rank(ids.map((id) => bt[id]!));
+const nIds = ids.length;
+const spearman = nIds > 2 ? 1 - (6 * ra.reduce((a, x, i) => a + (x - rb[i]!) ** 2, 0)) / (nIds * (nIds * nIds - 1)) : 0;
 
-// ---------- 7. Report ----------
+// ---------- 6. Report ----------
 const lines: string[] = [];
-const L = (s = '') => lines.push(s);
+const L = (s2 = '') => lines.push(s2);
 L('# Calibration report');
 L();
 L(`Generated ${new Date().toISOString()} by \`npm run calibrate\` (scripts/cal/fit.ts), calibration iteration ${ITER}. All ratings are on the **Lichess** scale unless marked; Chess.com equivalents use the ChessGoals table (approximate).`);
 L();
 L('## Method (summary)');
 L();
-L('1. **Human sample.** Public rated Lichess arena games (bullet 1+0/2+1, blitz 3+0/5+0, rapid 10+0), usernames stripped, stratified to ≤ 25 games per 100-point rating bin. Every game is analysed with the app’s own STANDARD analysis (150k nodes/position, lite NNUE).');
-L(`2. **Quality model.** Per category we fit the forward curve E[feature | rating] (linear) and its per-game spread, then *invert* it. The feature with the best resolution (rating separation per unit of per-game noise) is used: **${feature}**. Resolution per 1000 rating points: contested accuracy ${(meanRes('contestedAccuracy') * 1000).toFixed(2)}, all-move accuracy ${(meanRes('accuracy') * 1000).toFixed(2)}, log mean loss ${(meanRes('logLoss') * 1000).toFixed(2)}. "Contested" = moves played while the mover's win% was between 10 and 90; moves in already-decided positions inflate accuracy and blur the signal.`);
-L('3. **Bot spacing.** Bots play their neighbours one and two rungs away (colours alternating, untimed, same code as the app). Bradley–Terry maximum likelihood with a weak prior (σ = 400) gives relative Elo; 50-round bootstrap gives the intervals.');
-L('4. **Anchoring.** A subset of bot games is analysed exactly like the human games. Each bot’s quality-implied rating per category anchors the BT spacing via a weighted fit `rating = a + b·BT` (b clamped to [0.6, 1.4]).');
-L('5. **Sanity anchor.** Bots near Stockfish’s `UCI_Elo` range also play `UCI_LimitStrength` Stockfish (100 ms/move). `UCI_Elo` is a computer-pool (CCRL-style) scale, so this column is reported for comparison only, not used.');
+L('1. **Human sample.** Public rated Lichess games (bullet 1+0/2+1, blitz 3+0/5+0, rapid 10+0), usernames stripped, stratified to ≤ 25 games per 100-point rating bin. Every game is analysed with the app’s own STANDARD analysis (150k nodes/position, lite NNUE).');
+L(`2. **Quality model.** Per category we fit the forward curve E[feature | rating] (linear) and its per-game spread, then *invert* it. The feature with the best resolution is used: **${feature}**. Resolution per 1000 rating points per σ: contested accuracy ${(meanRes('contestedAccuracy') * 1000).toFixed(2)}, all-move accuracy ${(meanRes('accuracy') * 1000).toFixed(2)}, log mean loss ${(meanRes('logLoss') * 1000).toFixed(2)}. "Contested" = moves played while the mover's win% was between 10 and 90; moves in already-decided positions inflate accuracy and blur the signal.`);
+L('3. **Bot games.** Bots play their neighbours one and two rungs away (colours alternating, untimed, the same code as the app). A subset is analysed exactly like the human games, giving each bot a *quality-implied rating* per category.');
+L('4. **Labels.** Per category, quality-implied rating is fitted as a weighted linear function of bot skill; each label is the curve at the bot’s skill plus half of its own residual (its personality’s effect, shrunk for noise). The ± is a 95% interval combining the curve’s uncertainty, the bot’s own estimate and the human model’s floor.');
+L('5. **Cross-checks.** Bradley–Terry maximum likelihood over the bot-vs-bot results (50-round bootstrap) shows whether the labels are in the right order and how far apart bots are *from each other*. Bots near Stockfish’s `UCI_Elo` range also play `UCI_LimitStrength` Stockfish (100 ms/move); that column is for sanity only.');
+if (existsSync(`${DATA}/retune.md`)) L(`6. **Re-tuning.** Bot skills for this iteration were set by inverting the previous iteration’s skill → quality curve so that each bot’s move quality matches humans at its target (see \`calibration-data/retune.md\`). In iteration 1 the upper half of the ladder played with *better-than-any-human* accuracy (engine-like play with rare blunders), so the skill range was compressed to the human-like part.`);
 L();
 L('## Data');
 L();
-L(`- Human game-sides analysed: ${sides.length} (${CATS.map((c) => `${c} ${sides.filter((s) => s.cat === c).length}`).join(', ')}).`);
+L(`- Human game-sides analysed: ${sides.length} (${CATS.map((c) => `${c} ${sides.filter((x) => x.cat === c).length}`).join(', ')}).`);
 L(`- Bot-vs-bot games: ${botGames.length}; vs Stockfish UCI_Elo: ${sfGames.length}; bot games analysed: ${botAnalyses.length}.`);
 L(`- Decisive results: ${botGames.filter((g) => g.result !== 0.5).length}, draws: ${botGames.filter((g) => g.result === 0.5).length}, adjudicated: ${gauntlet.filter((g) => g.reason === 'adjudicated').length}.`);
 L();
@@ -200,54 +202,73 @@ for (const r of reports[feature]!) {
   const m = r.model;
   L(`### ${r.cat}`);
   L();
-  L(`n = ${m.n} game-sides, ratings ${m.range[0]}–${m.range[1]}. Curve coef = [${m.coef.map((c) => c.toFixed(4)).join(', ')}], σ = [${m.sigma.map((c) => c.toFixed(4)).join(', ')}], model floor ±${r0(m.floor)}.`);
+  L(`n = ${m.n} game-sides, ratings ${m.range[0]}–${m.range[1]}, per-game correlation with rating r = ${r.r.toFixed(2)}. Curve: E[feature] = ${m.coef[0].toFixed(2)} + ${m.coef[1].toFixed(2)}·(rating−1500)/1000; σ = ${m.sigma[0].toFixed(2)} + ${m.sigma[1].toFixed(2)}·x; model floor ±${r0(m.floor)}.`);
   L();
   L('| Bin centre | Game-sides | Implied rating of bin mean |');
   L('|---|---|---|');
   for (const b of r.bins) L(`| ${b.center} | ${b.n} | ${r0(b.implied)} |`);
   L();
 }
-L('## Anchoring fit');
+L('## Label curves');
 L();
-L('| Category | a (level) | b (scale) | ±SE(a) | Bots used |');
-L('|---|---|---|---|---|');
+L('| Category | Q(s) = q0 + q1·s | Bots used |');
+L('|---|---|---|');
 for (const cat of CATS) {
-  const an = anchor[cat];
-  L(an ? `| ${cat} | ${r0(an.a)} | ${an.b.toFixed(2)} | ${r0(an.seA)} | ${an.nBots} |` : `| ${cat} | — | — | — | not enough data |`);
+  const c = curves[cat];
+  L(c ? `| ${cat} | ${r0(c.q0)} + ${r0(c.q1)}·s | ${c.n} |` : `| ${cat} | — | not enough data |`);
 }
+L();
+L(`Rank agreement between blitz labels and bot-vs-bot strength (Spearman): **${spearman.toFixed(2)}**.`);
 L();
 L('## Bots');
 L();
-L('| # | Bot | Style | Design (CC-style) | Target (Lichess blitz) | BT (rel.) | ±95% | Quality-implied blitz | **Blitz** | Bullet | Rapid | ≈ Chess.com blitz | SF-anchored | Games |');
+L('| # | Bot | Style | Skill | Design (CC-style) | Target (Lichess blitz) | Quality-implied blitz | **Blitz label** ±95% | Bullet | Rapid | ≈ Chess.com blitz | Bot-vs-bot (rel.) | SF view | Games |');
 L('|---|---|---|---|---|---|---|---|---|---|---|---|---|---|');
 ROSTER.forEach((b, i) => {
   const c = bots[b.id];
   if (!c) return;
   const qb = quality[b.id]?.blitz;
   L(
-    `| ${i + 1} | ${b.name}${b.boss ? ' (boss)' : ''} | ${b.personality} | ${b.designRating} | ${r0(targetLichessBlitz(b.designRating))} | ${r0(bt[b.id]! - btMean)} | ±${r0(btCI[b.id] ?? 0)} | ${qb ? `${r0(qb.rating)} ±${r0(qb.se)} (${qb.games}g)` : '—'} | **${c.ratings.blitz}** | ${c.ratings.bullet} | ${c.ratings.rapid} | ${r0(lichessToChesscom(c.ratings.blitz, 'blitz').rating)} | ${r0(sfView[b.id] ?? 0)} | ${c.games} |`,
+    `| ${i + 1} | ${b.name}${b.boss ? ' (boss)' : ''} | ${b.personality} | ${c.skill.toFixed(3)} | ${b.designRating} | ${r0(targetLichessBlitz(b.designRating))} | ${qb ? `${r0(qb.rating)} ±${r0(qb.se)} (${qb.games}g)` : '—'} | **${c.ratings.blitz}** ±${c.ci} | ${c.ratings.bullet} | ${c.ratings.rapid} | ${r0(lichessToChesscom(c.ratings.blitz, 'blitz').rating)} | ${r0(bt[b.id]! - btMean)} ±${r0(btCI[b.id] ?? 0)} | ${r0(sfView[b.id] ?? 0)} | ${c.games} |`,
   );
 });
 L();
 L('## Adjacent-rung separation');
 L();
-L('Difference in relative Elo between consecutive rungs and whether it exceeds the combined uncertainty (≈ 1.96 σ of the difference, assuming independence).');
+L('Two views of the step between consecutive rungs: the label step (human scale, from move quality) and the bot-vs-bot Elo step with its ~95% interval (assuming independence).');
 L();
-L('| Lower → upper | Δ Elo | ±95% | Clearly different? |');
-L('|---|---|---|---|');
+L('| Lower → upper | Label step | Bot-vs-bot Δ | ±95% | Bot-vs-bot verdict |');
+L('|---|---|---|---|---|');
+let inverted = 0;
+let significant = 0;
 for (let i = 1; i < ROSTER.length; i++) {
   const a = ROSTER[i - 1]!.id, b = ROSTER[i]!.id;
-  if (bt[a] === undefined || bt[b] === undefined) continue;
+  if (bt[a] === undefined || bt[b] === undefined || !bots[a] || !bots[b]) continue;
   const d = bt[b]! - bt[a]!;
   const ci = Math.sqrt((btCI[a] ?? 0) ** 2 + (btCI[b] ?? 0) ** 2);
-  L(`| ${ROSTER[i - 1]!.name} → ${ROSTER[i]!.name} | ${r0(d)} | ±${r0(ci)} | ${d > ci ? 'yes' : d > 0 ? 'ordered, not significant' : '**no — inverted**'} |`);
+  if (d <= 0) inverted++;
+  if (d > ci) significant++;
+  L(`| ${ROSTER[i - 1]!.name} → ${ROSTER[i]!.name} | +${bots[b]!.ratings.blitz - bots[a]!.ratings.blitz} | ${r0(d)} | ±${r0(ci)} | ${d > ci ? 'clearly stronger' : d > 0 ? 'ordered, not significant' : '**inverted**'} |`);
 }
+L();
+// Tier-level separation (bosses vs the previous boss).
+const bossIdx = ROSTER.map((b, i) => (b.boss ? i : -1)).filter((i) => i >= 0);
+L('Tier to tier (boss vs previous boss):');
+L();
+for (let k = 1; k < bossIdx.length; k++) {
+  const a = ROSTER[bossIdx[k - 1]!]!.id, b = ROSTER[bossIdx[k]!]!.id;
+  const d = (bt[b] ?? 0) - (bt[a] ?? 0);
+  const ci = Math.sqrt((btCI[a] ?? 0) ** 2 + (btCI[b] ?? 0) ** 2);
+  L(`- ${ROSTER[bossIdx[k - 1]!]!.name} → ${ROSTER[bossIdx[k]!]!.name}: bot-vs-bot +${r0(d)} ±${r0(ci)} (${d > ci ? 'clearly stronger' : 'not significant'}).`);
+}
+L();
+L(`Summary: ${significant} of ${ROSTER.length - 1} adjacent steps are statistically clear bot-vs-bot, ${inverted} are inverted.`);
 L();
 L('## Discussion and limitations');
 L();
 const rs = reports[feature]!.map((r) => `${r.cat} r = ${r.r.toFixed(2)}`).join(', ');
 L(`- **Move quality is a weak per-game signal.** The per-game correlation between ${feature} and rating is ${rs}. One game pins a rating only to within roughly ±1,000 points; the estimate becomes useful over dozens of games. The app therefore leans on results (Glicko-2) early and lets quality contribute as games accumulate, with honest ranges.`);
-L('- **Bots are not humans.** Bot ratings are their bot-vs-bot strength, anchored so that their *move quality* matches humans of the stated rating. A bot can still be stronger or weaker against *you* than a human of the same rating — e.g. if you are good at exploiting its specific error model. The Glicko-2 part of your estimate uses your actual results against the bots, and the quality part is independent of the bots, so both views are shown.');
+L('- **Bots are not humans.** A bot\u2019s label says its *move quality* matches humans of that rating. Bots separate from *each other* less than the labels suggest (see the step table): against one another, adjacent rungs are only a few Elo apart, tiers clearly so. Whether a human finds rung n+1 harder in exactly the labelled proportion can only be measured with human games against the bots — your own Glicko-2 results do exactly that over time, which is why the rating estimate combines both views.');
 L(`- **Adjudication.** ${gauntlet.filter((g) => g.reason === 'adjudicated').length} of ${gauntlet.length} calibration games were adjudicated (a ≥ 7-pawn advantage for 12 plies counts as a win; a dead-level 60-ply stretch after move 60 as a draw). This assumes the leader converts, which slightly flatters stronger bots at the bottom, where real beginners often fail to convert.`);
 const minR = Math.min(...sides.map((s) => s.rating));
 L(`- **Coverage.** The human sample starts at Lichess ${r0(minR)}. Ratings below that (Chess.com ≈ 300–400) are extrapolated along the fitted line; the bottom rungs' labels are least certain.`);
@@ -256,5 +277,5 @@ L('- **Reproduce:** `npx tsx scripts/fetch-human.ts` (then `--crawl <cat>` to fi
 L();
 writeFileSync('CALIBRATION.md', lines.join('\n') + '\n');
 console.log(`feature=${feature}; human sides=${sides.length}; bot games=${botGames.length}; analysed bot games=${botAnalyses.length}`);
-console.log('anchor', JSON.stringify(anchor));
-console.log('wrote src/data/qualityModel.json, src/data/botCalibration.json, calibration-data/skills.next.json, CALIBRATION.md');
+console.log('curves', JSON.stringify(Object.fromEntries(Object.entries(curves).map(([k, c]) => [k, { q0: Math.round(c!.q0), q1: Math.round(c!.q1), n: c!.n }]))), 'spearman', spearman.toFixed(2));
+console.log('wrote src/data/qualityModel.json, src/data/botCalibration.json, CALIBRATION.md');
