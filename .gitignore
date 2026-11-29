@@ -7,3 +7,4 @@ calibration-data/raw
 *.log
 .DS_Store
 
+tsconfig.tsbuildinfo
