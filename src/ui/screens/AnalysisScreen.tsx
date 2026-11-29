@@ -91,6 +91,7 @@ export default function AnalysisScreen({ id }: { id: number }) {
             fen={fen}
             orientation={retry ? (retry.moment.ply % 2 === 0 ? 'white' : 'black') : orientation}
             userColor={retry ? (retry.moment.ply % 2 === 0 ? 'w' : 'b') : null}
+            ownColor={me}
             canMove={!!retry && retry.status !== 'revealed' && retry.status !== 'correct' && !retry.checking}
             onMove={(from, to, promotion) => {
               if (!retry) return false;

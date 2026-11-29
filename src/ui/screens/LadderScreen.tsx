@@ -6,6 +6,8 @@ import { DEFAULT_PROGRESS, getProgress } from '../../ladder/progress';
 import { navigate } from '../router';
 import { lichessToChesscom } from '../../profile/conversion';
 import { Banners } from '../components/Banners';
+import { Portrait } from '../pixel/Portrait';
+import { botPortrait } from '../pixel/avatars';
 
 export function ratingText(b: BotDef, cat: 'bullet' | 'blitz' | 'rapid' = 'blitz'): { main: string; cc: string; measured: boolean } {
   const r = botRating(b, cat);
@@ -23,12 +25,17 @@ export function LadderScreen() {
     <div className="screen narrow">
       <Banners />
       <div className="ladder-hero card">
+        <div className="hero-row">
+          <Portrait spec={botPortrait(current)} size={64} />
+          <div>
         <div className="muted small">Your rung</div>
         <div className="hero-title">
           {progress.highestUnlocked + 1} / {ROSTER.length} · {tierOf.name} tier
         </div>
         <div className="muted">
           Next opponent: <strong>{current.name}</strong> — {personality(current.personality).name.toLowerCase()}
+        </div>
+          </div>
         </div>
         <div className="btn-row">
           <button className="btn primary" onClick={() => navigate(`/bot/${current.id}`)}>
@@ -70,6 +77,7 @@ export function LadderScreen() {
                     aria-label={`${b.name}${locked ? ' (locked)' : ''}`}
                   >
                     <span className="rung-no">{i + 1}</span>
+                    <Portrait spec={botPortrait(b)} size={42} />
                     <span className="rung-main">
                       <span className="rung-name">
                         {b.name}

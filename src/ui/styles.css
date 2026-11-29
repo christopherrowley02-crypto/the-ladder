@@ -1339,3 +1339,142 @@ a {
   color: #888;
   font-variant-numeric: tabular-nums;
 }
+
+/* ---------- Pixel art ---------- */
+
+.portrait {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  border-radius: 10px;
+  border: 2px solid var(--line);
+  background: color-mix(in srgb, var(--bg-elev2) 70%, #000 30%);
+  overflow: hidden;
+  image-rendering: pixelated;
+}
+
+.board-wrap {
+  border: 6px solid transparent;
+  border-radius: 10px;
+}
+
+.player-bar {
+  justify-content: flex-start;
+}
+
+.player-bar .player-meta {
+  flex: 1;
+  min-width: 0;
+}
+
+.rung {
+  grid-template-columns: 26px auto 1fr auto 22px;
+}
+
+.hero-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.brand-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  background: var(--accent-strong);
+  color: #fff;
+  font-size: 0.8rem;
+}
+
+.me-btn {
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  margin-left: 6px;
+}
+
+.topbar .top-nav + .me-btn,
+.topbar .btn + .me-btn {
+  margin-left: 6px;
+}
+
+.welcome h1 {
+  font-size: 1.7rem;
+}
+
+.avatar-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 8px;
+  margin: 12px 0 14px;
+}
+
+.avatar-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 4px;
+  border-radius: 12px;
+  border: 2px solid var(--line);
+  background: var(--bg-elev);
+  cursor: pointer;
+  transition: transform 0.12s;
+}
+
+.avatar-card:hover {
+  transform: translateY(-2px);
+}
+
+.avatar-card.selected {
+  border-color: var(--hue);
+  background: color-mix(in srgb, var(--hue) 16%, var(--bg-elev));
+}
+
+.avatar-name {
+  font-weight: 650;
+  font-size: 0.88rem;
+}
+
+.avatar-preview-head {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.piece-row {
+  display: flex;
+  gap: 2px;
+  margin-top: 6px;
+}
+
+.piece-chip {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--bg-elev2) 60%, #000 40%);
+}
+
+.avatar-board {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+
+.char-row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}

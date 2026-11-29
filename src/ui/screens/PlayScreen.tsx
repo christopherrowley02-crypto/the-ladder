@@ -19,6 +19,8 @@ import { db } from '../../db/db';
 import type { MatchStatus } from '../../ladder/match';
 import { EvalBar } from '../components/EvalBar';
 import { Banners } from '../components/Banners';
+import { opponentPortrait } from '../pixel/opponentPortrait';
+import { getAvatar } from '../pixel/avatars';
 
 export function PlayScreen({ query }: { query: URLSearchParams }) {
   const session = useActiveSession();
@@ -183,6 +185,7 @@ function GameView({ session }: { session: GameSession }) {
       <div className="board-col">
         <PlayerBar
           name={opp.name}
+          portrait={opponentPortrait(opp.kind === 'bot' ? opp.botId : '', settings.avatarId)}
           subtitle={oppSub}
           clockMs={timed ? session.remaining(oppColor) : null}
           active={!result && session.turn === oppColor}
@@ -202,6 +205,8 @@ function GameView({ session }: { session: GameSession }) {
         <EvalBar startFen={session.startFen} moves={session.moves.map((m) => m.uci)} userColor={userColor} enabled={settings.showEvalBarInGame && !pending} />
         <PlayerBar
           name={session.opts.user.name}
+          portrait={getAvatar(settings.avatarId).portrait}
+          ring={getAvatar(settings.avatarId).pieceHue}
           clockMs={timed ? session.remaining(userColor) : null}
           active={!result && session.turn === userColor}
           material={mat[userColor] > 0 ? `+${mat[userColor]}` : ''}

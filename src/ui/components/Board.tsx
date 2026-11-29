@@ -3,6 +3,9 @@ import { Chessboard, defaultPieces, type PieceRenderObject } from 'react-chessbo
 import { Chess, type Square } from 'chess.js';
 import type { Color } from '../../game/clock';
 import { boardTheme, useSettings } from '../settings';
+import { boardPattern } from '../pixel/art';
+import { pixelPieces } from '../pixel/pieces';
+import { getAvatar } from '../pixel/avatars';
 
 export interface BoardArrow {
   from: string;
@@ -24,6 +27,8 @@ export interface BoardProps {
   lastMove?: { from: string; to: string } | null;
   arrows?: BoardArrow[];
   highlight?: Record<string, CSSProperties>;
+  /** Which side is "yours" for colouring pixel pieces (defaults to userColor, else White). */
+  ownColor?: Color;
 }
 
 const GLYPHS: Record<string, string> = { K: '♚', Q: '♛', R: '♜', B: '♝', N: '♞', P: '♟' };
@@ -53,7 +58,7 @@ function glyphPieces(): PieceRenderObject {
 }
 
 const PIECE_SETS: Record<string, PieceRenderObject> = { classic: defaultPieces, glyph: glyphPieces() };
-export const PIECE_SET_NAMES: Record<string, string> = { classic: 'Classic', glyph: 'Glyph' };
+export const PIECE_SET_NAMES: Record<string, string> = { pixel: 'Pixel (your colours)', classic: 'Classic', glyph: 'Glyph' };
 
 /** Destinations for premoves: pseudo-legal moves with the turn flipped to the user. */
 function premoveTargets(fen: string, from: string, color: Color): string[] {
@@ -71,6 +76,12 @@ function premoveTargets(fen: string, from: string, color: Color): string[] {
 export function Board(props: BoardProps) {
   const { settings } = useSettings();
   const theme = boardTheme(settings.boardTheme);
+  const pieceSet = useMemo(
+    () => (settings.pieceSet === 'pixel' ? pixelPieces(getAvatar(settings.avatarId), props.ownColor ?? props.userColor ?? 'w') : (PIECE_SETS[settings.pieceSet] ?? defaultPieces)),
+    [settings.pieceSet, settings.avatarId, props.ownColor, props.userColor],
+  );
+  const texture = useMemo(() => boardPattern(theme.pattern, theme.id), [theme.pattern, theme.id]);
+  const sq = (bg: string): CSSProperties => (texture ? { backgroundColor: bg, backgroundImage: texture, backgroundSize: '100% 100%', imageRendering: 'pixelated' } : { backgroundColor: bg });
   const [selected, setSelected] = useState<string | null>(null);
   const [promo, setPromo] = useState<{ from: string; to: string; premove: boolean } | null>(null);
 
@@ -156,15 +167,15 @@ export function Board(props: BoardProps) {
   const promoColor = props.userColor ?? 'w';
 
   return (
-    <div className="board-wrap">
+    <div className="board-wrap" style={{ borderColor: theme.frame, background: theme.frame }}>
       <Chessboard
         options={{
           id: 'main-board',
           position: props.fen,
           boardOrientation: props.orientation,
-          pieces: PIECE_SETS[settings.pieceSet] ?? defaultPieces,
-          lightSquareStyle: { backgroundColor: theme.light },
-          darkSquareStyle: { backgroundColor: theme.dark },
+          pieces: pieceSet,
+          lightSquareStyle: sq(theme.light),
+          darkSquareStyle: sq(theme.dark),
           squareStyles,
           animationDurationInMs: 160,
           allowDrawingArrows: true,
@@ -188,7 +199,7 @@ export function Board(props: BoardProps) {
       {promo && (
         <div className="promo-overlay" role="dialog" aria-label="Choose promotion piece">
           {(['q', 'r', 'b', 'n'] as const).map((p) => {
-            const Render = (PIECE_SETS[settings.pieceSet] ?? defaultPieces)[`${promoColor}${p.toUpperCase()}`];
+            const Render = pieceSet[`${promoColor}${p.toUpperCase()}`];
             return (
               <button
                 key={p}

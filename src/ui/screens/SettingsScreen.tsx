@@ -6,6 +6,9 @@ import { exportAllPgn, exportBackup, gamesSinceBackup, importBackup } from '../.
 import { downloadText } from '../download';
 import { db } from '../../db/db';
 import { analysisQueue } from '../../analysis/queue';
+import { navigate } from '../router';
+import { Portrait } from '../pixel/Portrait';
+import { getAvatar } from '../pixel/avatars';
 
 function Toggle({ label, hint, value, onChange }: { label: string; hint?: string; value: boolean; onChange: (v: boolean) => void }) {
   return (
@@ -82,6 +85,15 @@ export function SettingsScreen() {
 
       <section className="card">
         <h2>Look</h2>
+        <div className="setting char-row">
+          <Portrait spec={getAvatar(settings.avatarId).portrait} size={56} ring={getAvatar(settings.avatarId).pieceHue} />
+          <div>
+            <div className="toggle-label">{getAvatar(settings.avatarId).name}</div>
+            <button className="btn small" onClick={() => navigate('/avatar')}>
+              Change character
+            </button>
+          </div>
+        </div>
         <Choice label="Theme" value={settings.theme} options={[['dark', 'Dark'], ['light', 'Light'], ['system', 'System']]} onChange={set('theme')} />
         <div className="setting">
           <div className="toggle-label">Board</div>

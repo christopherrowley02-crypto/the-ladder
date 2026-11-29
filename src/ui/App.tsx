@@ -9,6 +9,9 @@ import { useActiveSession } from './activeGame';
 import { LadderScreen } from './screens/LadderScreen';
 import { BotScreen } from './screens/BotScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
+import { AvatarScreen } from './screens/AvatarScreen';
+import { Portrait } from './pixel/Portrait';
+import { getAvatar } from './pixel/avatars';
 import './registerHooks';
 
 const AnalysisScreen = lazy(() => import('./screens/AnalysisScreen'));
@@ -86,6 +89,9 @@ export function App() {
     case 'settings':
       screen = <SettingsScreen />;
       break;
+    case 'avatar':
+      screen = <AvatarScreen />;
+      break;
     case 'bot':
       screen = <BotScreen id={route.path[1] ?? ''} />;
       break;
@@ -98,6 +104,9 @@ export function App() {
       <div className="app">
         <header className="topbar">
           <button className="brand" onClick={() => navigate('/')}>
+            <span className="brand-mark" aria-hidden>
+              ▲
+            </span>
             The Ladder
           </button>
           <nav className="top-nav" aria-label="Main">
@@ -112,8 +121,13 @@ export function App() {
               Game in progress →
             </button>
           )}
+          {settings.avatarId && (
+            <button className="me-btn" onClick={() => navigate('/profile')} aria-label="Your profile">
+              <Portrait spec={getAvatar(settings.avatarId).portrait} size={34} ring={getAvatar(settings.avatarId).pieceHue} />
+            </button>
+          )}
         </header>
-        <main className="content">{loaded ? screen : null}</main>
+        <main className="content">{loaded ? settings.avatarId === null && top !== 'avatar' ? <AvatarScreen welcome /> : screen : null}</main>
         <nav className="bottom-nav" aria-label="Main">
           {NAV.map((n) => (
             <button key={n.path} className={`nav-btn${top === n.path ? ' active' : ''}`} onClick={() => navigate('/' + n.path)}>

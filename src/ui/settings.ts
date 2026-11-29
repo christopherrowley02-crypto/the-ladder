@@ -17,6 +17,8 @@ export interface Settings {
   lastTcId: string;
   lastColor: 'w' | 'b' | 'random';
   theme: 'dark' | 'light' | 'system';
+  /** Chosen character (null until picked on first launch). */
+  avatarId: string | null;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -24,7 +26,7 @@ export const DEFAULT_SETTINGS: Settings = {
   bossBestOf: 5,
   analysisPreset: 'standard',
   boardTheme: 'slate',
-  pieceSet: 'classic',
+  pieceSet: 'pixel',
   moveConfirmation: false,
   showEvalBarInGame: false,
   sound: true,
@@ -35,6 +37,7 @@ export const DEFAULT_SETTINGS: Settings = {
   lastTcId: '5+3',
   lastColor: 'random',
   theme: 'dark',
+  avatarId: null,
 };
 
 export interface SettingsCtx {
@@ -50,14 +53,25 @@ export interface BoardTheme {
   name: string;
   light: string;
   dark: string;
+  /** Pixel texture laid over the squares. */
+  pattern: 'dither' | 'grass' | 'speckle' | 'scan' | 'dots' | 'none';
+  /** Frame colour around the board. */
+  frame: string;
 }
 
 export const BOARD_THEMES: BoardTheme[] = [
-  { id: 'slate', name: 'Slate', light: '#c9d1d9', dark: '#5d7186' },
-  { id: 'wood', name: 'Wood', light: '#f0d9b5', dark: '#b58863' },
-  { id: 'green', name: 'Tournament', light: '#eeeed2', dark: '#769656' },
-  { id: 'ice', name: 'Ice', light: '#dee3e6', dark: '#8ca2ad' },
-  { id: 'night', name: 'Night', light: '#9aa3ae', dark: '#3c4553' },
+  { id: 'slate', name: 'Slate', light: '#c9d1d9', dark: '#5d7186', pattern: 'none', frame: '#3b4a5c' },
+  { id: 'wood', name: 'Wood', light: '#f0d9b5', dark: '#b58863', pattern: 'speckle', frame: '#6b4a2e' },
+  { id: 'green', name: 'Tournament', light: '#eeeed2', dark: '#769656', pattern: 'none', frame: '#4c6b3a' },
+  { id: 'meadow', name: 'Meadow', light: '#c6e29a', dark: '#6fa65a', pattern: 'grass', frame: '#3f6b33' },
+  { id: 'sand', name: 'Desert', light: '#f2dfb4', dark: '#cfa267', pattern: 'dither', frame: '#8a6238' },
+  { id: 'ocean', name: 'Ocean', light: '#cfe8f3', dark: '#5b93b5', pattern: 'dither', frame: '#2f5d7a' },
+  { id: 'ice', name: 'Ice', light: '#e6eef3', dark: '#93b4c6', pattern: 'speckle', frame: '#5e8199' },
+  { id: 'candy', name: 'Candy', light: '#fbe6ee', dark: '#e091b0', pattern: 'dots', frame: '#a8507a' },
+  { id: 'arcade', name: 'Arcade', light: '#8f8fd6', dark: '#4a4a96', pattern: 'scan', frame: '#26265e' },
+  { id: 'midnight', name: 'Midnight', light: '#8d96a8', dark: '#465063', pattern: 'dither', frame: '#262c38' },
+  { id: 'stone', name: 'Stone', light: '#cfcac0', dark: '#8f887c', pattern: 'speckle', frame: '#5c574f' },
+  { id: 'night', name: 'Night', light: '#9aa3ae', dark: '#3c4553', pattern: 'none', frame: '#232a35' },
 ];
 
 export function boardTheme(id: string): BoardTheme {

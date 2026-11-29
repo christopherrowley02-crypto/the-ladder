@@ -13,6 +13,8 @@ import { lichessToChesscom } from '../../profile/conversion';
 import { userScore } from '../../game/types';
 import { getTimeControl } from '../../core/timeControl';
 import { QUALITY_MODEL } from '../../profile/qualityModel';
+import { Portrait } from '../pixel/Portrait';
+import { botPortrait } from '../pixel/avatars';
 
 export function BotScreen({ id }: { id: string }) {
   const bot = getBot(id);
@@ -51,7 +53,10 @@ export function BotScreen({ id }: { id: string }) {
         <div className="muted small">
           Rung {idx + 1} · {tier.name} tier{bot.boss ? ' · Boss' : ''}
         </div>
-        <h1 className="bot-name">{bot.name}</h1>
+        <div className="hero-row">
+          <Portrait spec={botPortrait(bot)} size={84} />
+          <h1 className="bot-name">{bot.name}</h1>
+        </div>
         <p>{bot.bio}</p>
         <div className="chips">
           <span className="chip static">{pers.name}</span>
