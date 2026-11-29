@@ -198,7 +198,7 @@ export function SettingsScreen() {
         <h2>About</h2>
         <p className="small">
           Engine: Stockfish 19 (lite NNUE, WebAssembly) by the Stockfish developers, via stockfish.js — GPL-3.0; licence text in <code>engine/Copying.txt</code>. Openings: lichess-org/chess-openings
-          (CC0). Rating conversion: ChessGoals.com rating comparison. Board: react-chessboard (MIT).
+          (CC0). Rating conversion: ChessGoals.com rating comparison. Board: react-chessboard (MIT). Pixel font: Pixelify Sans (SIL OFL 1.1).
         </p>
       </section>
     </div>
