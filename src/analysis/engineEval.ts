@@ -125,3 +125,24 @@ export function whiteWinPercents(evals: PositionEval[], startFen: string): numbe
     return winPercent(stmWhite ? cp : -cp);
   });
 }
+
+/**
+ * Shallow pass: the best move a quick look (depth 2) would find in each position. Used to
+ * tell "deep" moves (only found by calculating further) from obvious ones. Runs after the
+ * standard pass so the standard results are unaffected.
+ */
+export async function shallowBestMoves(engine: EngineClient, startFen: string, uciMoves: string[], signal?: { aborted: boolean }): Promise<Array<string | null>> {
+  const out: Array<string | null> = [];
+  const chess = new Chess(startFen);
+  for (let i = 0; i < uciMoves.length; i++) {
+    if (signal?.aborted) throw new Error('aborted');
+    if (chess.isGameOver()) out.push(null);
+    else {
+      const r = await engine.search({ fen: startFen, moves: uciMoves.slice(0, i), depth: 2 });
+      out.push(r.bestmove && r.bestmove !== '(none)' ? r.bestmove : null);
+    }
+    const m = uciMoves[i]!;
+    chess.move({ from: m.slice(0, 2), to: m.slice(2, 4), promotion: m[4] });
+  }
+  return out;
+}

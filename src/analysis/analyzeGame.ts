@@ -2,7 +2,7 @@ import { Chess, type Square } from 'chess.js';
 import type { EngineClient } from '../engine/EngineClient';
 import type { GameRecord } from '../game/types';
 import { moveAccuracy, gameAccuracy } from '../core/winprob';
-import { ANALYSIS_BUDGET, evaluateGame, moveEvals, positionCp, type MoveEval, type PositionEval } from './engineEval';
+import { ANALYSIS_BUDGET, evaluateGame, moveEvals, positionCp, shallowBestMoves, type MoveEval, type PositionEval } from './engineEval';
 import { computePhases, type Phase } from './phases';
 import { identifyOpening, loadOpenings, type OpeningInfo } from './openings';
 import { classify, type MoveClass } from './classify';
@@ -43,6 +43,8 @@ export interface MoveAnalysis {
   unusual: string | null;
   timeSpentMs: number;
   clockAfterMs: number | null;
+  /** Whether a quick (depth-2) look finds the engine's best move here (null = unknown). */
+  shallowAgree?: boolean | null;
   /**
    * Style flags: '+' check, 'x' capture, 'S' material offered (sound or not), 'P' pawn storm,
    * 'Q' queen trade, 'O' castled kingside, 'o' castled queenside, 'K' king walk, 'F' flank thrust.
@@ -141,11 +143,12 @@ export async function analyzeGame(engine: EngineClient, game: GameRecord, opts: 
     },
     opts.signal,
   );
-  return buildAnalysis(game, evals, opts.preset, budget.nodes, Date.now() - t0);
+  const shallow = await shallowBestMoves(engine, game.startFen, uci, opts.signal);
+  return buildAnalysis(game, evals, opts.preset, budget.nodes, Date.now() - t0, shallow);
 }
 
 /** Pure part of the analysis (everything after the engine pass) — unit-testable. */
-export function buildAnalysis(game: GameRecord, evals: PositionEval[], preset: AnalysisPreset, nodes: number, durationMs: number): GameAnalysis {
+export function buildAnalysis(game: GameRecord, evals: PositionEval[], preset: AnalysisPreset, nodes: number, durationMs: number, shallow?: Array<string | null>): GameAnalysis {
   const uci = game.moves.map((m) => m.uci);
   const firstMover: 'w' | 'b' = game.startFen.split(' ')[1] === 'b' ? 'b' : 'w';
   const me: MoveEval[] = moveEvals(evals, uci, firstMover);
@@ -219,6 +222,7 @@ export function buildAnalysis(game: GameRecord, evals: PositionEval[], preset: A
       unusual: cls === 'creative' ? (f.flankThrust ? 'flank pawn thrust' : f.rim ? 'knight to the rim' : f.kingWalk ? 'king walk' : f.promotion ? 'underpromotion' : f.retreat ? 'retreat to the back rank' : 'declined a capture') : null,
       timeSpentMs: game.moves[i]!.timeSpentMs,
       clockAfterMs: game.moves[i]!.clockAfterMs,
+      shallowAgree: shallow?.[i] ? shallow[i] === m.bestUci : null,
       flags:
         (f.check ? '+' : '') +
         (f.capture ? 'x' : '') +
