@@ -119,4 +119,4 @@ The placement test plays 6 rapid, 10 blitz and 4 bullet games against ladder bot
 - Opening names: lichess-org/chess-openings (CC0).
 - Calibration sample: public Lichess games (CC0); usernames and game ids removed.
 - Rating conversion data: ChessGoals.com (cited).
-- Pixel font: Pixelify Sans by Stefie Justprince (SIL Open Font License 1.1), via `@fontsource/pixelify-sans`.
+- Pixel font: Pixelify Sans, © The Pixelify Sans Project Authors (SIL Open Font License 1.1), via `@fontsource/pixelify-sans`.
