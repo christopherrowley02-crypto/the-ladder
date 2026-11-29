@@ -524,7 +524,12 @@ a {
 }
 
 .result-card.loss {
-  border-color: var(--bad);
+  border-color: color-mix(in srgb, var(--bad) 45%, var(--line));
+}
+
+.result-card {
+  position: relative;
+  overflow: hidden;
 }
 
 .result-card.draw {
@@ -1818,4 +1823,142 @@ a {
   display: grid;
   gap: 6px;
   width: 100%;
+}
+
+/* ---------- Character: banter + confetti ---------- */
+
+.banter {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 10px 0 4px;
+}
+
+.bubble {
+  position: relative;
+  flex: 1;
+  padding: 8px 11px;
+  border-radius: 12px;
+  background: var(--bg-elev2);
+  border: 1px solid var(--line);
+  font-size: 0.93rem;
+}
+
+.bubble::before {
+  content: '';
+  position: absolute;
+  left: -6px;
+  top: 14px;
+  width: 10px;
+  height: 10px;
+  background: var(--bg-elev2);
+  border-left: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  transform: rotate(45deg);
+}
+
+.bubble-name {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.confetti {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.confetti span {
+  position: absolute;
+  top: -12px;
+  image-rendering: pixelated;
+  animation-name: confetti-fall;
+  animation-timing-function: cubic-bezier(0.25, 0.6, 0.5, 1);
+  animation-fill-mode: forwards;
+  opacity: 0;
+}
+
+@keyframes confetti-fall {
+  0% {
+    transform: translate(0, 0) rotate(0deg);
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--drift), 220px) rotate(180deg);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .confetti {
+    display: none;
+  }
+}
+
+.mode-card {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+}
+
+.mode-card .mode-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.mode-status {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.mode-icon {
+  flex: none;
+  display: flex;
+  align-items: center;
+}
+
+.mirror-icon > :last-child {
+  margin-left: -12px;
+}
+
+@media (max-width: 420px) {
+  .mode-card {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 4px;
+  padding: 24px 18px;
+}
+
+.empty-state h2 {
+  margin: 10px 0 0;
+  font-size: 1.15rem;
+}
+
+.empty-state p {
+  max-width: 34ch;
+}
+
+.empty-state .btn-row {
+  justify-content: center;
+}
+
+[hidden] {
+  display: none !important;
 }

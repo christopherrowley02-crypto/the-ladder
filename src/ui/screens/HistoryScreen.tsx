@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/db';
 import { navigate } from '../router';
+import { EmptyState } from '../components/EmptyState';
 import { userScore, type GameRecord } from '../../game/types';
 import type { GameAnalysis } from '../../analysis/analyzeGame';
 import { personalityOf } from '../../profile/stats';
@@ -45,7 +46,7 @@ export function HistoryScreen({ query }: { query: URLSearchParams }) {
   return (
     <div className="screen narrow">
       <h1>Games</h1>
-      <div className="filters card">
+      <div className="filters card" hidden={games.length === 0}>
         <input className="search" placeholder="Search opponent or opening" value={text} onChange={(e) => setText(e.target.value)} aria-label="Search games" />
         <div className="filter-row">
           <select className="select" value={result} onChange={(e) => setResult(e.target.value as typeof result)} aria-label="Result">
@@ -76,9 +77,22 @@ export function HistoryScreen({ query }: { query: URLSearchParams }) {
           </div>
         )}
       </div>
-      <p className="muted small">
-        {filtered.length} of {games.length} games
-      </p>
+      {games.length === 0 ? (
+        <EmptyState
+          title="No games yet"
+          actions={
+            <button className="btn primary" onClick={() => navigate('/')}>
+              Find an opponent
+            </button>
+          }
+        >
+          Finished games land here, each one analysed move by move — with your best moments, the turning points and a chance to retry them.
+        </EmptyState>
+      ) : (
+        <p className="muted small">
+          {filtered.length} of {games.length} games
+        </p>
+      )}
       <div className="game-list">
         {filtered.map((g) => (
           <GameRow key={g.id} g={g} a={g.id !== undefined ? analyses.get(g.id) : undefined} />

@@ -235,7 +235,9 @@ function StartOver({ onExport }: { onExport: () => Promise<void> }) {
             <input type="checkbox" role="switch" checked={keep} onChange={(e) => setKeep(e.target.checked)} />
           </label>
           <label className="small confirm-label">
-            Type <strong>RESET</strong> to confirm
+            <span>
+              Type <strong>RESET</strong> to confirm
+            </span>
             <input className="search" value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" aria-label="Type RESET to confirm" />
           </label>
           <div className="btn-row">

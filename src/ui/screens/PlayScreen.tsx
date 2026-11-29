@@ -20,8 +20,13 @@ import type { MatchStatus } from '../../ladder/match';
 import { EvalBar } from '../components/EvalBar';
 import { Banners } from '../components/Banners';
 import { opponentPortrait } from '../pixel/opponentPortrait';
-import { getAvatar } from '../pixel/avatars';
+import { getAvatar, mirrorPortrait } from '../pixel/avatars';
+import { PixelSprite } from '../pixel/sprite';
+import { MEDAL, MEDAL_PALETTE } from '../pixel/art';
 import { getPlacement, nextGame, PLACEMENT_GAMES } from '../../placement/placement';
+import { banter } from '../../bots/banter';
+import { Portrait } from '../pixel/Portrait';
+import { Confetti } from '../components/Confetti';
 
 export function PlayScreen({ query }: { query: URLSearchParams }) {
   const session = useActiveSession();
@@ -40,6 +45,8 @@ function Setup({ query }: { query: URLSearchParams }) {
   const [tcId, setTc] = useState(settings.lastTcId);
   const [color, setColor] = useState<'w' | 'b' | 'random'>(settings.lastColor);
   const categories = ['bullet', 'blitz', 'rapid', 'untimed'] as const;
+  const placement = useLiveQuery(() => getPlacement(), []);
+  const avatar = getAvatar(settings.avatarId);
 
   const start = () => {
     update({ lastTcId: tcId, lastColor: color });
@@ -51,12 +58,31 @@ function Setup({ query }: { query: URLSearchParams }) {
       <Banners />
       <div className="mode-cards">
         <button className="mode-card" onClick={() => navigate('/mirror')}>
-          <span className="mode-title">Play vs Yourself</span>
-          <span className="muted small">A bot built from your own games — at any rating.</span>
+          <span className="mode-icon mirror-icon" aria-hidden>
+            <Portrait spec={avatar.portrait} size={34} />
+            <Portrait spec={mirrorPortrait(avatar)} size={34} />
+          </span>
+          <span className="mode-text">
+            <span className="mode-title">Play vs Yourself</span>
+            <span className="muted small">A bot built from your own games, at any rating.</span>
+          </span>
         </button>
         <button className="mode-card" onClick={() => navigate('/placement')}>
-          <span className="mode-title">Placement test</span>
-          <span className="muted small">20 games that measure each of your skills.</span>
+          <span className="mode-icon" aria-hidden>
+            <PixelSprite sprite={MEDAL} palette={MEDAL_PALETTE} size={40} />
+          </span>
+          <span className="mode-text">
+            <span className="mode-title">Placement test</span>
+            {placement?.finishedAt ? (
+              <span className="mode-status">Done · see your results</span>
+            ) : placement ? (
+              <span className="mode-status">
+                {placement.games.length} of {PLACEMENT_GAMES} played · continue
+              </span>
+            ) : (
+              <span className="muted small">20 games that measure each of your skills.</span>
+            )}
+          </span>
         </button>
       </div>
       <h1>Free game</h1>
@@ -246,10 +272,21 @@ function GameView({ session }: { session: GameSession }) {
       <div className="side-col">
         {result && (
           <div className={`card result-card ${score === 1 ? 'win' : score === 0 ? 'loss' : 'draw'}`}>
-            <div className="result-title">{score === 1 ? 'You won' : score === 0 ? 'You lost' : 'Draw'}</div>
+            {score === 1 && <Confetti />}
+            <div className="result-title">{score === 1 ? 'You won!' : score === 0 ? 'Good fight' : 'Draw'}</div>
             <div className="muted">
+              {score === 0 ? 'You lost · ' : ''}
               {result.result} · {terminationText(result.termination)}
             </div>
+            {opp.kind === 'bot' && (
+              <div className="banter">
+                <Portrait spec={opponentPortrait(opp.botId, settings.avatarId)} size={40} />
+                <div className="bubble">
+                  <span className="bubble-name">{opp.name}</span>
+                  {banter(opp.botId === 'mirror' ? 'mirror' : opp.botId === 'stockfish' ? 'engine' : (ROSTER.find((b) => b.id === opp.botId)?.personality ?? 'balanced'), score ?? 0.5, session.uuid)}
+                </div>
+              </div>
+            )}
             {matchInfo && (
               <div className="match-line">
                 Match: <strong>{matchInfo.status.userPoints}</strong>–<strong>{matchInfo.status.botPoints}</strong>

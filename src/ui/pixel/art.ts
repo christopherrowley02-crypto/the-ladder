@@ -145,3 +145,21 @@ export function boardPattern(kind: 'dither' | 'grass' | 'speckle' | 'scan' | 'do
   const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${N} ${N}' shape-rendering='crispEdges'>${px.join('')}</svg>`;
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 }
+
+/** A little medal (placement test icon). */
+export const MEDAL: Sprite = [
+  '.RR......BB.',
+  '.RRR....BBB.',
+  '..RRR..BBB..',
+  '...RRRBBB...',
+  '....RRBB....',
+  '....OOOO....',
+  '..OOGGGGOO..',
+  '.OGGHGGGGSO.',
+  '.OGHGGGGGSO.',
+  '.OGGGGGGGSO.',
+  '.OGGGGGGSSO.',
+  '..OOSSSSOO..',
+  '....OOOO....',
+];
+export const MEDAL_PALETTE: Palette = { R: '#e0605a', B: '#4ea8f5', O: '#7a5a12', G: '#f2c14e', H: '#fff2b8', S: '#c9962a' };

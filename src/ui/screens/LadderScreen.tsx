@@ -8,6 +8,13 @@ import { lichessToChesscom } from '../../profile/conversion';
 import { Banners } from '../components/Banners';
 import { Portrait } from '../pixel/Portrait';
 import { botPortrait } from '../pixel/avatars';
+import { useSettings } from '../settings';
+
+function greeting(name: string): string {
+  const h = new Date().getHours();
+  const part = h < 5 ? 'Late-night chess' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+  return name && name !== 'You' ? `${part}, ${name} · your rung` : `${part} · your rung`;
+}
 
 export function ratingText(b: BotDef, cat: 'bullet' | 'blitz' | 'rapid' = 'blitz'): { main: string; cc: string; measured: boolean } {
   const r = botRating(b, cat);
@@ -20,6 +27,7 @@ export function LadderScreen() {
   const active = useLiveQuery(() => db.matches.where('status').equals('active').toArray(), []) ?? [];
   const current = ROSTER[progress.highestUnlocked]!;
   const tierOf = TIERS.find((t) => t.id === current.tier)!;
+  const { settings } = useSettings();
 
   return (
     <div className="screen narrow">
@@ -28,7 +36,7 @@ export function LadderScreen() {
         <div className="hero-row">
           <Portrait spec={botPortrait(current)} size={64} />
           <div>
-        <div className="muted small">Your rung</div>
+        <div className="muted small">{greeting(settings.playerName)}</div>
         <div className="hero-title">
           {progress.highestUnlocked + 1} / {ROSTER.length} · {tierOf.name} tier
         </div>

@@ -18,6 +18,7 @@ import { useChartColors } from '../useChartColors';
 import { navigate } from '../router';
 import { computeSkills, type SkillReport } from '../../profile/skills';
 import { SkillBars } from '../components/SkillBars';
+import { EmptyState } from '../components/EmptyState';
 import { getPlacement } from '../../placement/placement';
 
 const r = Math.round;
@@ -37,12 +38,22 @@ export default function ProfileScreen() {
     return (
       <div className="screen narrow">
         <h1>You as a player</h1>
-        <div className="card">
-          <p>No games yet. Play a few games on the ladder and this page will start to describe your play — your estimated rating, openings, style, strengths and weaknesses.</p>
-          <button className="btn primary" onClick={() => navigate('/')}>
-            Go to the ladder
-          </button>
-        </div>
+        <EmptyState
+          title="Nothing to show yet"
+          actions={
+            <>
+              <button className="btn primary" onClick={() => navigate('/placement')}>
+                Take the placement test
+              </button>
+              <button className="btn" onClick={() => navigate('/')}>
+                Climb the ladder
+              </button>
+            </>
+          }
+        >
+          Every game you finish teaches this page something: your rating, your skills from 1 to 100, openings, style, strengths and what to work on. The placement test is the quickest way to
+          fill it in.
+        </EmptyState>
       </div>
     );
 

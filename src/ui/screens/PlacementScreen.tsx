@@ -50,6 +50,7 @@ function Intro() {
   const total = PLACEMENT_PLAN.reduce((s, t) => s + minutesFor(t), 0);
   const start = async () => {
     await savePlacement(newPlacement(LEVELS[level]!.target));
+    window.scrollTo(0, 0);
   };
   const avatar = getAvatar(settings.avatarId);
   return (
@@ -83,7 +84,7 @@ function Intro() {
       <section className="card">
         <h2>The games</h2>
         <p className="muted small">
-          6 rapid, 10 blitz and 4 bullet games, colours alternating, against a different style of bot each time. About {Math.round(total / 10) * 10} minutes in total — take a break whenever you like; your
+          6 rapid, 10 blitz and 4 bullet games, colours alternating, against a different style of bot each time. About {total >= 90 ? `${Math.round(total / 30) / 2} hours` : `${Math.round(total / 10) * 10} minutes`} in total — take a break whenever you like; your
           place is saved.
         </p>
         <div className="slot-grid">
@@ -165,7 +166,7 @@ function InProgress({ state, testGames, analyses }: { state: PlacementState; tes
           </div>
         </div>
         <button className="btn primary" onClick={play}>
-          Play
+          {next.index === 0 ? "Let's go" : 'Play'}
         </button>
       </section>
       <section className="card">
