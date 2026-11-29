@@ -1,30 +1,30 @@
-# Skill re-tune (iteration 3)
+# Skill re-tune (from iteration 3 curve)
 
-Skills set directly from the iteration-2 curve Q(s) = 437 + 4814·s (blitz), with no per-bot or per-personality offsets: pooled personality offsets were all within noise (see CALIBRATION.md). Skill = (target − 437) / 4814.
+Q(s) = 550 + 4216·s; skill = (target − q0) / q1.
 
-- Pip: 0.122
-- Bumble: 0.131
-- Dot: 0.141
-- Scamp: 0.152
-- Captain Clatter: 0.161
-- Mira: 0.17
-- Hobb: 0.18
+- Pip: 0.112
+- Bumble: 0.123
+- Dot: 0.135
+- Scamp: 0.146
+- Captain Clatter: 0.157
+- Mira: 0.168
+- Hobb: 0.179
 - Juno: 0.19
-- Tock: 0.2
-- Sir Galloway: 0.209
-- Wren: 0.219
-- Pell: 0.229
-- Quill: 0.24
-- Marlo: 0.252
-- The Abbess: 0.263
-- Fenn: 0.275
-- Ozzie: 0.287
-- Riva: 0.298
-- Bram: 0.309
-- The Castellan: 0.321
-- Selene: 0.332
-- Kestrel: 0.347
-- The Dowager: 0.362
-- Vex: 0.377
-- Halden: 0.392
-- The Monarch: 0.408
+- Tock: 0.201
+- Sir Galloway: 0.212
+- Wren: 0.223
+- Pell: 0.234
+- Quill: 0.247
+- Marlo: 0.26
+- The Abbess: 0.273
+- Fenn: 0.287
+- Ozzie: 0.3
+- Riva: 0.313
+- Bram: 0.326
+- The Castellan: 0.339
+- Selene: 0.352
+- Kestrel: 0.37
+- The Dowager: 0.387
+- Vex: 0.404
+- Halden: 0.421
+- The Monarch: 0.439

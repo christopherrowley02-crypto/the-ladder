@@ -333,7 +333,10 @@ L('- **Stockfish anchor.** `UCI_Elo` is calibrated against computer opponents at
   if (bots[top.id] && bots[bottom.id]) {
     const tl = bots[top.id]!.ratings.blitz;
     const bl = bots[bottom.id]!.ratings.blitz;
-    L(`- **Range vs design.** The ladder measures Lichess blitz ${bl}–${tl} (≈ Chess.com ${r0(lichessToChesscom(bl, 'blitz').rating)}–${r0(lichessToChesscom(tl, 'blitz').rating)}); the design asked for ≈ Chess.com 400–2500. ${Math.abs(tl - targetLichessBlitz(top.designRating)) > 75 ? `The top is ${r0(targetLichessBlitz(top.designRating) - tl)} points below target (within its ±${bots[top.id]!.ci} interval). Another iteration re-derives skills from this curve (see below).` : 'Both ends are within ~75 points of target.'}`);
+    const ccTop = r0(lichessToChesscom(tl, 'blitz').rating);
+    const ccBot = r0(lichessToChesscom(bl, 'blitz').rating);
+    const off = (cc: number, design: number) => (Math.abs(cc - design) <= 75 ? `within ~75 points of its target (${design})` : `${Math.abs(cc - design)} points ${cc < design ? 'below' : 'above'} its target (${design})`);
+    L(`- **Range vs design.** The ladder measures Lichess blitz ${bl}–${tl} (≈ Chess.com ${ccBot}–${ccTop}); the design asked for ≈ Chess.com ${bottom.designRating}–${top.designRating}. The bottom rung is ${off(ccBot, bottom.designRating)}; the top rung is ${off(ccTop, top.designRating)}.${Math.abs(ccTop - top.designRating) > 75 || Math.abs(ccBot - bottom.designRating) > 75 ? ' Another iteration re-derives skills from this curve (see below).' : ''}`);
   }
 }
 L('- **Another iteration:** `CAL_ITER=' + ITER + ' npx tsx scripts/cal/retune.ts --from-curve`, then with `CAL_ITER=' + (ITER + 1) + '`: `scripts/run-sharded.ts scripts/cal/gauntlet.ts 4 --games 30 --anchor 4`, `scripts/run-sharded.ts scripts/cal/analyzeBots.ts 4 --per-bot 24`, `scripts/cal/fit.ts`.');

@@ -1,6 +1,6 @@
 # Calibration report
 
-Generated 2026-11-29T02:26:15.654Z by `npm run calibrate` (scripts/cal/fit.ts), calibration iteration 3. All ratings are on the **Lichess** scale unless marked; Chess.com equivalents use the ChessGoals table (approximate).
+Generated 2026-11-29T03:32:15.513Z by `npm run calibrate` (scripts/cal/fit.ts), calibration iteration 4. All ratings are on the **Lichess** scale unless marked; Chess.com equivalents use the ChessGoals table (approximate).
 
 ## Method (summary)
 
@@ -15,7 +15,7 @@ Generated 2026-11-29T02:26:15.654Z by `npm run calibrate` (scripts/cal/fit.ts), 
 
 - Human game-sides analysed: 2508 (bullet 804, blitz 900, rapid 804).
 - Bot-vs-bot games: 1110; vs Stockfish UCI_Elo: 216; bot games analysed: 408.
-- Decisive results: 1080, draws: 30, adjudicated: 784.
+- Decisive results: 1077, draws: 33, adjudicated: 809.
 
 ## Human quality model
 
@@ -97,57 +97,57 @@ n = 792 game-sides, ratings 756–2504, per-game correlation with rating r = 0.5
 
 | Category | Q(s) = q0 + q1·s | Between-bot scatter τ | Bots used |
 |---|---|---|---|
-| bullet | 813 + 5159·s | ±0 | 25 |
-| blitz | 550 + 4216·s | ±47 | 26 |
-| rapid | 808 + 3186·s | ±0 | 26 |
+| bullet | 503 + 6043·s | ±0 | 23 |
+| blitz | 311 + 4872·s | ±0 | 26 |
+| rapid | 623 + 3712·s | ±0 | 26 |
 
 Personality offsets (pooled over bots of that style, 95% intervals): **move quality** relative to the blitz label curve, and **results** — bot-vs-bot strength relative to a linear fit on skill.
 
 | Style | Bots | Move-quality offset | Results offset (bot-vs-bot Elo) | Reading |
 |---|---|---|---|---|
-| attacker | 5 | +207 ±170 | -22 ±51 | style, not strength |
-| greedy | 3 | +71 ±264 | -6 ±67 | within noise |
-| turtle | 3 | +60 ±221 | +25 ±64 | within noise |
-| grinder | 4 | +30 ±171 | +37 ±49 | within noise |
-| trapper | 4 | -33 ±220 | -21 ±49 | within noise |
-| endgame | 3 | -64 ±194 | +43 ±66 | within noise |
-| balanced | 1 | -119 ±347 | -113 ±115 | within noise |
-| wildcard | 3 | -315 ±212 | -13 ±59 | style, not strength |
+| greedy | 3 | +142 ±266 | +17 ±68 | within noise |
+| trapper | 4 | +85 ±213 | -1 ±54 | within noise |
+| attacker | 5 | +40 ±181 | -19 ±48 | within noise |
+| turtle | 3 | +36 ±231 | +16 ±61 | within noise |
+| grinder | 4 | -17 ±166 | +20 ±58 | within noise |
+| endgame | 3 | -37 ±189 | +33 ±57 | within noise |
+| balanced | 1 | -53 ±316 | +32 ±152 | within noise |
+| wildcard | 3 | -141 ±198 | -44 ±52 | within noise |
 
-No style shows a strength effect in both views. attacker and wildcard differ only in *move quality* (their characteristic choices cost or save small amounts of evaluation) while scoring in line with their neighbours, so it is a style effect. Labels therefore follow the curve.
+No style shows a strength effect in both views. Labels therefore follow the curve.
 
-Rank agreement between blitz labels and bot-vs-bot strength (Spearman): **0.99**.
+Rank agreement between blitz labels and bot-vs-bot strength (Spearman): **0.98**.
 
 ## Bots
 
 | # | Bot | Style | Skill | Design (CC-style) | Target (Lichess blitz) | Quality-implied blitz | **Blitz label** ±95% | Bullet | Rapid | ≈ Chess.com blitz | Bot-vs-bot (rel.) | SF view | Games |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 1 | Pip | greedy | 0.122 | 400 | 1023 | 1181 ±257 (20g) | **1065** ±260 | 1442 | 1197 | 463 | -629 ±155 | 961 | 45 |
-| 2 | Bumble | attacker | 0.131 | 470 | 1070 | 1006 ±197 (42g) | **1103** ±255 | 1489 | 1226 | 519 | -582 ±135 | 1007 | 75 |
-| 3 | Dot | turtle | 0.141 | 540 | 1118 | 1192 ±185 (44g) | **1145** ±250 | 1540 | 1257 | 579 | -454 ±119 | 1134 | 94 |
-| 4 | Scamp | trapper | 0.152 | 610 | 1167 | 1268 ±241 (22g) | **1191** ±245 | 1597 | 1292 | 648 | -422 ±117 | 1162 | 94 |
-| 5 | Captain Clatter (boss) | attacker | 0.161 | 680 | 1212 | 1314 ±237 (22g) | **1229** ±240 | 1643 | 1321 | 706 | -406 ±116 | 1177 | 94 |
-| 6 | Mira | greedy | 0.170 | 750 | 1258 | 1317 ±237 (22g) | **1267** ±236 | 1690 | 1350 | 765 | -304 ±137 | 1266 | 98 |
-| 7 | Hobb | grinder | 0.180 | 820 | 1304 | 1205 ±250 (21g) | **1309** ±232 | 1741 | 1382 | 827 | -202 ±101 | 1346 | 98 |
-| 8 | Juno | wildcard | 0.190 | 890 | 1353 | 993 ±195 (44g) | **1351** ±229 | 1793 | 1414 | 887 | -128 ±96 | 1410 | 98 |
-| 9 | Tock | endgame | 0.200 | 960 | 1399 | 978 ±273 (20g) | **1394** ±225 | 1845 | 1445 | 952 | -116 ±109 | 1426 | 98 |
-| 10 | Sir Galloway (boss) | trapper | 0.209 | 1030 | 1445 | 1740 ±221 (19g) | **1432** ±223 | 1891 | 1474 | 1011 | -183 ±102 | 1379 | 98 |
-| 11 | Wren | attacker | 0.219 | 1100 | 1490 | 1707 ±218 (20g) | **1474** ±220 | 1943 | 1506 | 1075 | -146 ±95 | 1446 | 102 |
-| 12 | Pell | turtle | 0.229 | 1170 | 1537 | 1620 ±212 (23g) | **1516** ±218 | 1994 | 1538 | 1137 | -69 ±94 | 1524 | 102 |
-| 13 | Quill | trapper | 0.240 | 1255 | 1593 | 1415 ±222 (24g) | **1562** ±216 | 2051 | 1573 | 1210 | -67 ±80 | 1535 | 102 |
-| 14 | Marlo | greedy | 0.252 | 1340 | 1648 | 1670 ±212 (22g) | **1613** ±215 | 2113 | 1611 | 1288 | 33 ±89 | 1643 | 98 |
-| 15 | The Abbess (boss) | grinder | 0.263 | 1425 | 1703 | 1669 ±163 (44g) | **1659** ±214 | 2170 | 1646 | 1357 | 55 ±79 | 1684 | 102 |
-| 16 | Fenn | wildcard | 0.275 | 1510 | 1761 | 1284 ±178 (46g) | **1710** ±214 | 2231 | 1684 | 1436 | 8 ±101 | 1674 | 98 |
-| 17 | Ozzie | endgame | 0.287 | 1595 | 1817 | 1756 ±157 (46g) | **1760** ±215 | 2293 | 1723 | 1508 | 149 ±114 | 1803 | 98 |
-| 18 | Riva | attacker | 0.298 | 1680 | 1871 | 2135 ±181 (22g) | **1807** ±216 | 2350 | 1758 | 1581 | 215 ±112 | 1879 | 102 |
-| 19 | Bram | turtle | 0.309 | 1765 | 1926 | 1891 ±191 (24g) | **1853** ±217 | 2407 | 1793 | 1654 | 325 ±128 | 2018 | 102 |
-| 20 | The Castellan (boss) | grinder | 0.321 | 1850 | 1980 | 2070 ±143 (46g) | **1904** ±220 | 2469 | 1831 | 1732 | 373 ±114 | 2103 | 98 |
-| 21 | Selene | trapper | 0.332 | 1935 | 2036 | 1606 ±217 (22g) | **1950** ±223 | 2526 | 1866 | 1800 | 306 ±101 | 2083 | 98 |
-| 22 | Kestrel | attacker | 0.347 | 2045 | 2109 | 2371 ±163 (23g) | **2013** ±227 | 2603 | 1914 | 1897 | 405 ±130 | 2196 | 102 |
-| 23 | The Dowager (boss) | endgame | 0.362 | 2155 | 2181 | 2060 ±144 (46g) | **2077** ±233 | 2680 | 1961 | 1996 | 454 ±119 | 2244 | 98 |
-| 24 | Vex | wildcard | 0.377 | 2265 | 2252 | 1994 ±190 (22g) | **2140** ±239 | 2758 | 2009 | 2092 | 389 ±112 | 2199 | 102 |
-| 25 | Halden | grinder | 0.392 | 2375 | 2324 | 2108 ±186 (21g) | **2203** ±246 | 2835 | 2057 | 2189 | 513 ±116 | 2351 | 87 |
-| 26 | The Monarch (boss) | balanced | 0.408 | 2485 | 2400 | 2151 ±177 (23g) | **2271** ±254 | 2918 | 2108 | 2294 | 485 ±115 | 2344 | 53 |
+| 1 | Pip | greedy | 0.112 | 400 | 1023 | 807 ±307 (17g) | **857** ±236 | 1180 | 1038 | 155 | -324 ±139 | 1225 | 45 |
+| 2 | Bumble | attacker | 0.123 | 470 | 1070 | 973 ±205 (39g) | **911** ±231 | 1247 | 1079 | 235 | -325 ±170 | 1222 | 75 |
+| 3 | Dot | turtle | 0.135 | 540 | 1118 | 1035 ±202 (39g) | **969** ±226 | 1319 | 1124 | 321 | -305 ±140 | 1239 | 94 |
+| 4 | Scamp | trapper | 0.146 | 610 | 1167 | 914 ±299 (17g) | **1023** ±221 | 1386 | 1165 | 401 | -308 ±109 | 1237 | 94 |
+| 5 | Captain Clatter (boss) | attacker | 0.157 | 680 | 1212 | 1256 ±237 (23g) | **1076** ±217 | 1452 | 1205 | 479 | -346 ±113 | 1201 | 94 |
+| 6 | Mira | greedy | 0.168 | 750 | 1258 | 1384 ±228 (23g) | **1130** ±213 | 1518 | 1246 | 557 | -282 ±115 | 1273 | 98 |
+| 7 | Hobb | grinder | 0.179 | 820 | 1304 | 932 ±265 (22g) | **1183** ±209 | 1585 | 1287 | 635 | -207 ±115 | 1358 | 98 |
+| 8 | Juno | wildcard | 0.190 | 890 | 1353 | 881 ±206 (41g) | **1237** ±206 | 1651 | 1328 | 718 | -201 ±86 | 1378 | 98 |
+| 9 | Tock | endgame | 0.201 | 960 | 1399 | 1263 ±263 (18g) | **1290** ±203 | 1718 | 1369 | 800 | -160 ±88 | 1416 | 98 |
+| 10 | Sir Galloway (boss) | trapper | 0.212 | 1030 | 1445 | 1422 ±234 (21g) | **1344** ±200 | 1784 | 1410 | 877 | -92 ±105 | 1468 | 98 |
+| 11 | Wren | attacker | 0.223 | 1100 | 1490 | 1594 ±218 (22g) | **1398** ±197 | 1851 | 1450 | 958 | -91 ±92 | 1467 | 102 |
+| 12 | Pell | turtle | 0.234 | 1170 | 1537 | 1413 ±226 (23g) | **1451** ±195 | 1917 | 1491 | 1040 | -57 ±110 | 1520 | 102 |
+| 13 | Quill | trapper | 0.247 | 1255 | 1593 | 1812 ±199 (23g) | **1515** ±193 | 1996 | 1539 | 1136 | -64 ±94 | 1496 | 102 |
+| 14 | Marlo | greedy | 0.260 | 1340 | 1648 | 1715 ±202 (24g) | **1578** ±191 | 2074 | 1588 | 1233 | 21 ±105 | 1611 | 98 |
+| 15 | The Abbess (boss) | grinder | 0.273 | 1425 | 1703 | 1567 ±163 (48g) | **1641** ±190 | 2153 | 1636 | 1330 | 38 ±104 | 1636 | 102 |
+| 16 | Fenn | wildcard | 0.287 | 1510 | 1761 | 1439 ±168 (48g) | **1709** ±190 | 2238 | 1688 | 1434 | -23 ±74 | 1623 | 98 |
+| 17 | Ozzie | endgame | 0.300 | 1595 | 1817 | 1703 ±158 (47g) | **1773** ±190 | 2316 | 1736 | 1530 | 212 ±98 | 1879 | 98 |
+| 18 | Riva | attacker | 0.313 | 1680 | 1871 | 1616 ±212 (23g) | **1836** ±190 | 2395 | 1784 | 1627 | 97 ±80 | 1794 | 102 |
+| 19 | Bram | turtle | 0.326 | 1765 | 1926 | 1961 ±189 (23g) | **1899** ±192 | 2473 | 1833 | 1723 | 170 ±87 | 1920 | 102 |
+| 20 | The Castellan (boss) | grinder | 0.339 | 1850 | 1980 | 1939 ±148 (47g) | **1963** ±193 | 2552 | 1881 | 1822 | 191 ±115 | 1970 | 98 |
+| 21 | Selene | trapper | 0.352 | 1935 | 2036 | 2008 ±183 (24g) | **2026** ±195 | 2630 | 1929 | 1918 | 201 ±132 | 2005 | 98 |
+| 22 | Kestrel | attacker | 0.370 | 2045 | 2109 | 2138 ±175 (24g) | **2114** ±199 | 2739 | 1996 | 2052 | 254 ±140 | 2108 | 102 |
+| 23 | The Dowager (boss) | endgame | 0.387 | 2155 | 2181 | 2182 ±137 (48g) | **2197** ±204 | 2842 | 2059 | 2180 | 279 ±120 | 2150 | 98 |
+| 24 | Vex | wildcard | 0.404 | 2265 | 2252 | 2385 ±160 (24g) | **2279** ±209 | 2945 | 2122 | 2306 | 364 ±133 | 2281 | 102 |
+| 25 | Halden | grinder | 0.421 | 2375 | 2324 | 2487 ±156 (23g) | **2362** ±215 | 3047 | 2185 | 2431 | 476 ±138 | 2413 | 87 |
+| 26 | The Monarch (boss) | balanced | 0.439 | 2485 | 2400 | 2397 ±161 (23g) | **2450** ±221 | 3156 | 2252 | 2562 | 483 ±152 | 2435 | 53 |
 
 ## Adjacent-rung separation
 
@@ -155,50 +155,50 @@ Two views of the step between consecutive rungs: the label step (human scale, fr
 
 | Lower → upper | Label step | Bot-vs-bot Δ | ±95% | Bot-vs-bot verdict |
 |---|---|---|---|---|
-| Pip → Bumble | +38 | 47 | ±206 | ordered, not significant |
-| Bumble → Dot | +42 | 128 | ±180 | ordered, not significant |
-| Dot → Scamp | +46 | 31 | ±167 | ordered, not significant |
-| Scamp → Captain Clatter | +38 | 16 | ±164 | ordered, not significant |
-| Captain Clatter → Mira | +38 | 102 | ±179 | ordered, not significant |
-| Mira → Hobb | +42 | 103 | ±171 | ordered, not significant |
-| Hobb → Juno | +42 | 74 | ±139 | ordered, not significant |
-| Juno → Tock | +43 | 12 | ±145 | ordered, not significant |
-| Tock → Sir Galloway | +38 | -67 | ±149 | **inverted** |
-| Sir Galloway → Wren | +42 | 37 | ±140 | ordered, not significant |
-| Wren → Pell | +42 | 77 | ±134 | ordered, not significant |
-| Pell → Quill | +46 | 2 | ±124 | ordered, not significant |
-| Quill → Marlo | +51 | 100 | ±120 | ordered, not significant |
-| Marlo → The Abbess | +46 | 22 | ±119 | ordered, not significant |
-| The Abbess → Fenn | +51 | -47 | ±128 | **inverted** |
-| Fenn → Ozzie | +50 | 142 | ±152 | ordered, not significant |
-| Ozzie → Riva | +47 | 65 | ±159 | ordered, not significant |
-| Riva → Bram | +46 | 110 | ±170 | ordered, not significant |
-| Bram → The Castellan | +51 | 48 | ±171 | ordered, not significant |
-| The Castellan → Selene | +46 | -67 | ±152 | **inverted** |
-| Selene → Kestrel | +63 | 98 | ±165 | ordered, not significant |
-| Kestrel → The Dowager | +64 | 49 | ±177 | ordered, not significant |
-| The Dowager → Vex | +63 | -65 | ±164 | **inverted** |
-| Vex → Halden | +63 | 125 | ±161 | ordered, not significant |
-| Halden → The Monarch | +68 | -29 | ±163 | **inverted** |
+| Pip → Bumble | +54 | -1 | ±220 | **inverted** |
+| Bumble → Dot | +58 | 20 | ±220 | ordered, not significant |
+| Dot → Scamp | +54 | -3 | ±178 | **inverted** |
+| Scamp → Captain Clatter | +53 | -38 | ±157 | **inverted** |
+| Captain Clatter → Mira | +54 | 64 | ±161 | ordered, not significant |
+| Mira → Hobb | +53 | 75 | ±163 | ordered, not significant |
+| Hobb → Juno | +54 | 5 | ±144 | ordered, not significant |
+| Juno → Tock | +53 | 41 | ±123 | ordered, not significant |
+| Tock → Sir Galloway | +54 | 68 | ±137 | ordered, not significant |
+| Sir Galloway → Wren | +54 | 1 | ±140 | ordered, not significant |
+| Wren → Pell | +53 | 35 | ±143 | ordered, not significant |
+| Pell → Quill | +64 | -8 | ±145 | **inverted** |
+| Quill → Marlo | +63 | 85 | ±142 | ordered, not significant |
+| Marlo → The Abbess | +63 | 17 | ±148 | ordered, not significant |
+| The Abbess → Fenn | +68 | -61 | ±128 | **inverted** |
+| Fenn → Ozzie | +64 | 234 | ±123 | clearly stronger |
+| Ozzie → Riva | +63 | -114 | ±126 | **inverted** |
+| Riva → Bram | +63 | 73 | ±118 | ordered, not significant |
+| Bram → The Castellan | +64 | 21 | ±144 | ordered, not significant |
+| The Castellan → Selene | +63 | 10 | ±175 | ordered, not significant |
+| Selene → Kestrel | +88 | 53 | ±193 | ordered, not significant |
+| Kestrel → The Dowager | +83 | 25 | ±185 | ordered, not significant |
+| The Dowager → Vex | +82 | 85 | ±179 | ordered, not significant |
+| Vex → Halden | +83 | 112 | ±191 | ordered, not significant |
+| Halden → The Monarch | +88 | 7 | ±205 | ordered, not significant |
 
 Tier to tier (boss vs previous boss):
 
-- Captain Clatter → Sir Galloway: bot-vs-bot +223 ±155 (clearly stronger).
-- Sir Galloway → The Abbess: bot-vs-bot +238 ±129 (clearly stronger).
-- The Abbess → The Castellan: bot-vs-bot +319 ±138 (clearly stronger).
-- The Castellan → The Dowager: bot-vs-bot +80 ±165 (not significant).
-- The Dowager → The Monarch: bot-vs-bot +31 ±166 (not significant).
+- Captain Clatter → Sir Galloway: bot-vs-bot +254 ±154 (clearly stronger).
+- Sir Galloway → The Abbess: bot-vs-bot +130 ±148 (not significant).
+- The Abbess → The Castellan: bot-vs-bot +154 ±155 (not significant).
+- The Castellan → The Dowager: bot-vs-bot +88 ±166 (not significant).
+- The Dowager → The Monarch: bot-vs-bot +204 ±193 (clearly stronger).
 
-Summary: 0 of 25 adjacent steps are statistically clear bot-vs-bot, 5 are inverted.
+Summary: 1 of 25 adjacent steps are statistically clear bot-vs-bot, 6 are inverted.
 
 ## Discussion and limitations
 
 - **Move quality is a weak per-game signal.** The per-game correlation between contestedAccuracy and rating is bullet r = 0.33, blitz r = 0.48, rapid r = 0.55. One game pins a rating only to within roughly ±1,000 points; the estimate becomes useful over dozens of games. The app therefore leans on results (Glicko-2) early and lets quality contribute as games accumulate, with honest ranges.
 - **Bots are not humans.** A bot’s label says its *move quality* matches humans of that rating. Bots separate from *each other* less than the labels suggest (see the step table): against one another, adjacent rungs are only a few Elo apart, tiers clearly so. Whether a human finds rung n+1 harder in exactly the labelled proportion can only be measured with human games against the bots — your own Glicko-2 results do exactly that over time, which is why the rating estimate combines both views.
-- **Adjudication.** 784 of 1326 calibration games were adjudicated (a ≥ 7-pawn advantage for 12 plies counts as a win; a dead-level 60-ply stretch after move 60 as a draw). This assumes the leader converts, which slightly flatters stronger bots at the bottom, where real beginners often fail to convert.
+- **Adjudication.** 809 of 1326 calibration games were adjudicated (a ≥ 7-pawn advantage for 12 plies counts as a win; a dead-level 60-ply stretch after move 60 as a draw). This assumes the leader converts, which slightly flatters stronger bots at the bottom, where real beginners often fail to convert.
 - **Coverage.** The human sample starts at Lichess 753. Ratings below that (Chess.com ≈ 300–400) are extrapolated along the fitted line; the bottom rungs' labels are least certain.
 - **Stockfish anchor.** `UCI_Elo` is calibrated against computer opponents at long time controls with the full network; here it runs the lite network at 100 ms/move. Its column is for sanity only.
-- **Range vs design.** The ladder measures Lichess blitz 1065–2271 (≈ Chess.com 463–2294); the design asked for ≈ Chess.com 400–2500. The top is 129 points below target (within its ±254 interval). Another iteration re-derives skills from this curve (see below).
-- **Another iteration:** `CAL_ITER=3 npx tsx scripts/cal/retune.ts --from-curve`, then with `CAL_ITER=4`: `scripts/run-sharded.ts scripts/cal/gauntlet.ts 4 --games 30 --anchor 4`, `scripts/run-sharded.ts scripts/cal/analyzeBots.ts 4 --per-bot 24`, `scripts/cal/fit.ts`.
+- **Range vs design.** The ladder measures Lichess blitz 857–2450 (≈ Chess.com 155–2562); the design asked for ≈ Chess.com 400–2485. The bottom rung is 245 points below its target (400); the top rung is 77 points above its target (2485). Another iteration re-derives skills from this curve (see below).
+- **Another iteration:** `CAL_ITER=4 npx tsx scripts/cal/retune.ts --from-curve`, then with `CAL_ITER=5`: `scripts/run-sharded.ts scripts/cal/gauntlet.ts 4 --games 30 --anchor 4`, `scripts/run-sharded.ts scripts/cal/analyzeBots.ts 4 --per-bot 24`, `scripts/cal/fit.ts`.
 - **Reproduce:** `npx tsx scripts/fetch-human.ts` (then `--crawl <cat>` to fill thin rating bins), then `npm run calibrate`. Every step is resumable. Raw per-game results are in `calibration-data/*.jsonl`.
 
