@@ -3,6 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { Area, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis, CartesianGrid } from 'recharts';
 import { db } from '../../db/db';
 import type { GameAnalysis } from '../../analysis/analyzeGame';
+import type { GameRecord } from '../../game/types';
 import { computeRatings, type CategoryRating } from '../../profile/ratings';
 import { computeStats, MIN_GAMES, type ProfileStats, type WDL } from '../../profile/stats';
 import { improvement, insights } from '../../profile/insights';
@@ -29,10 +30,10 @@ export default function ProfileScreen() {
   const data = useMemo(() => {
     if (!games || !stored) return null;
     const analyses = new Map<number, GameAnalysis>(stored.map((s) => [s.gameId, s.data as GameAnalysis]));
-    return { ratings: computeRatings(games, analyses), stats: computeStats(games, analyses), skills: computeSkills(games, analyses) };
+    return { ratings: computeRatings(games, analyses), stats: computeStats(games, analyses), skills: computeSkills(games, analyses), analyses };
   }, [games, stored]);
   if (!data) return null;
-  const { ratings, stats, skills } = data;
+  const { ratings, stats, skills, analyses } = data;
 
   if (stats.total === 0)
     return (
@@ -63,7 +64,7 @@ export default function ProfileScreen() {
     <div className="screen profile">
       <h1>You as a player</h1>
       <RatingHero ratings={ratings} />
-      <SkillsSection report={skills} />
+      <SkillsSection report={skills} games={games ?? []} analyses={analyses} />
       <div className="profile-grid">
         <section className="card">
           <h2>Strengths & weaknesses</h2>
@@ -546,8 +547,17 @@ function PatternsSection({ stats }: { stats: ProfileStats }) {
   );
 }
 
-function SkillsSection({ report }: { report: SkillReport }) {
+function SkillsSection({ report, games, analyses }: { report: SkillReport; games: GameRecord[]; analyses: Map<number, GameAnalysis> }) {
   const placement = useLiveQuery(() => getPlacement(), []);
+  const baseline = useMemo(() => {
+    if (!placement?.finishedAt) return null;
+    const ids = new Set(placement.games.map((g) => g.gameId));
+    return computeSkills(
+      games.filter((g) => g.id !== undefined && ids.has(g.id)),
+      analyses,
+      placement.games.length,
+    );
+  }, [placement, games, analyses]);
   return (
     <section className="card skills-card">
       <div className="section-head">
@@ -563,7 +573,8 @@ function SkillsSection({ report }: { report: SkillReport }) {
           <p className="muted small">
             1–100, from your last {report.games} analysed game{report.games === 1 ? '' : 's'} — each compared with real players analysed the same way (50 ≈ a 1600 Lichess player). They move as you play.
           </p>
-          <SkillBars report={report} />
+          <SkillBars report={report} baseline={baseline} />
+          {baseline && <p className="muted small">▲▼ change since your placement test.</p>}
         </>
       )}
     </section>

@@ -1962,3 +1962,17 @@ a {
 [hidden] {
   display: none !important;
 }
+
+.skill-delta {
+  margin-left: 6px;
+  font-size: 0.75rem;
+  font-weight: 750;
+}
+
+.skill-delta.up {
+  color: var(--good);
+}
+
+.skill-delta.down {
+  color: var(--bad);
+}

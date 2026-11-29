@@ -30,7 +30,7 @@ function tier(score: number): string {
 }
 
 /** 1–100 skill bars with an uncertainty band, "plays like ~X" and the raw number. */
-export function SkillBars({ report, compact }: { report: SkillReport; compact?: boolean }) {
+export function SkillBars({ report, compact, baseline }: { report: SkillReport; compact?: boolean; baseline?: SkillReport | null }) {
   const fitted = SKILL_NORMS.generatedAt !== null;
   return (
     <div className="skills">
@@ -48,6 +48,18 @@ export function SkillBars({ report, compact }: { report: SkillReport; compact?: 
               <span className="skill-score">
                 {score === null ? '—' : score}
                 {score !== null && pm > 0 && <span className="muted small"> ±{pm}</span>}
+                {(() => {
+                  const b = baseline?.skills.find((x) => x.id === s.id)?.score;
+                  if (score === null || b === null || b === undefined) return null;
+                  const d = score - b;
+                  if (Math.abs(d) < 1) return null;
+                  return (
+                    <span className={`skill-delta ${d > 0 ? 'up' : 'down'}`} title="Change since your placement test">
+                      {d > 0 ? '▲' : '▼'}
+                      {Math.abs(d)}
+                    </span>
+                  );
+                })()}
               </span>
             </div>
             <div className="skill-track" role="img" aria-label={score === null ? `${info.label}: not enough data` : `${info.label}: ${score} out of 100, plus or minus ${pm}`}>

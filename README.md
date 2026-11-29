@@ -5,6 +5,10 @@ A browser chess trainer:
 - Climb a ladder of 26 human-like bots, from beginner to master.
 - Get an honest, encouraging analysis after every game.
 - Watch a profile of you as a player grow, with an **estimated online rating (Lichess and Chess.com), shown as a range**.
+- Take a **20-game placement test** for a base rating and a **1–100 score for each skill** (opening, middlegame, endgame, calculation accuracy/depth/speed, blunder avoidance, clock management, converting wins, defence, opening knowledge, plus an opening-variety style dial). The scores keep updating from your last 40 games.
+- **Play vs Yourself:** a bot built from your own games (your openings, habits, weak phases, mistake mix and clock use), at any rating from 800 to 2600.
+- Pick a pixel-art character: each has its own piece colours and board. The bots have portraits and a word to say after each game.
+- **Start over** at any time (Settings): erase everything and climb from zero, optionally keeping your character and preferences.
 
 It runs entirely in the browser, works offline after the first load (it's a PWA), and is built mobile-first.
 
@@ -25,10 +29,12 @@ See `PLAN.md` for the architecture and the spec points I changed (and why), `CAL
 | `src/core` | Pure maths: win%, accuracy, SEE, RNG, material, time controls |
 | `src/engine` | UCI parsing and an async engine client (Web Worker in the browser, Node in scripts/tests) |
 | `src/game` | Game session, clocks, rules, PGN |
-| `src/bots` | Strength layer: move features, personalities, books, error model, think time, roster |
+| `src/bots` | Strength layer: move features, personalities, books, error model, think time, roster, the mirror bot |
 | `src/analysis` | Post-game analysis: engine pass, classification, phases, openings, time report, story, pattern detectors, focus points, background queue |
-| `src/profile` | Glicko-2, play-quality model, rating combination, Lichess↔Chess.com conversion, profile stats, insights |
+| `src/profile` | Glicko-2, play-quality model, rating combination, Lichess↔Chess.com conversion, profile stats, insights, skill ratings |
 | `src/ladder` | Match rules and progression |
+| `src/placement` | Placement test: 20-game plan, adaptive opponent staircase, results |
+| `src/ui/pixel` | Pixel-art engine: sprites, pieces, portraits, board textures, avatars |
 | `src/db` | IndexedDB (Dexie) schema and backup/restore |
 | `src/ui` | React screens and components |
 | `scripts/` | Calibration pipeline, human-data fetcher, openings builder |
@@ -86,7 +92,19 @@ No error labels are given when the position is already decided (≥ 95% or ≤ 5
 3. **Combined** by inverse-variance weighting, plus ±35 for calibration uncertainty. Shown as the **80% range** and the most likely value.
 4. **Chess.com** values are converted from the Lichess estimate with the ChessGoals.com rank-matched table (July 2026). This is approximate; below Chess.com 500 it is extrapolated and flagged.
 
-Untimed games and games against full-strength Stockfish never count toward the rating.
+Untimed games, games against full-strength Stockfish and games against your mirror never count toward the rating.
+
+## How the skill scores work
+
+Each skill is a quantity measured on your analysed games, compared with real Lichess players of known rating who were analysed the same way (`scripts/norms`, results in `SKILLS.md`). The norm is a fitted curve `E[value | rating, time control]`; your value is inverted through it, so each score means "you play this part of the game like a ~X-rated player", mapped onto 1–100 by `(rating − 400) / 24` (a Lichess 1600 ≈ 50). Every score shows its ± uncertainty and says "needs more games" until there are enough observations. Skills with no measurable link to rating in the human sample are not scored at all, rather than guessed.
+
+- *Phase accuracy* (opening, middlegame, endgame): move accuracy in contested positions (win% 10–90).
+- *Calculation accuracy*: finding the move in positions where the second-best move is ≥ 10 win%-points worse.
+- *Calculation depth*: the same, restricted to positions where a depth-2 "quick look" picks a different move.
+- *Calculation speed*: the same, restricted to moves played faster than your own median.
+- *Blunder avoidance*, *clock management*, *converting wins*, *defence*, *opening knowledge*: see `SKILLS.md`.
+
+The placement test plays 6 rapid, 10 blitz and 4 bullet games against ladder bots picked by a staircase (±200 points per result at first, then ±120, then ±70), rotating bot styles.
 
 ## Performance
 
