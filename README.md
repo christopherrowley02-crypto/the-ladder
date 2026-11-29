@@ -97,13 +97,21 @@ Untimed games, games against full-strength Stockfish and games against your mirr
 
 ## How the skill scores work
 
-Each skill is a quantity measured on your analysed games, compared with real Lichess players of known rating who were analysed the same way (`scripts/norms`, results in `SKILLS.md`). The norm is a fitted curve `E[value | rating, time control]`; your value is inverted through it, so each score means "you play this part of the game like a ~X-rated player", mapped onto 1–100 by `(rating − 400) / 24` (a Lichess 1600 ≈ 50). Every score shows its ± uncertainty and says "needs more games" until there are enough observations. Skills with no measurable link to rating in the human sample are not scored at all, rather than guessed.
+Each skill is a quantity measured on your analysed games, compared with real Lichess players of known rating who were analysed the same way (`scripts/norms`, 521 games, results in `SKILLS.md`). For each skill a curve `E[value | rating, time control]` is fitted, and your value is read back through it ("this part of your game plays like a ~X-rated player"). The result is mapped onto 1–100 by `(rating − 400) / 24`, so a Lichess 1600 ≈ 50.
 
-- *Phase accuracy* (opening, middlegame, endgame): move accuracy in contested positions (win% 10–90).
-- *Calculation accuracy*: finding the move in positions where the second-best move is ≥ 10 win%-points worse.
-- *Calculation depth*: the same, restricted to positions where a depth-2 "quick look" picks a different move.
-- *Calculation speed*: the same, restricted to moves played faster than your own median.
-- *Blunder avoidance*, *clock management*, *converting wins*, *defence*, *opening knowledge*: see `SKILLS.md`.
+Single skills are noisy, so scores use **partial pooling**: each skill starts at your overall rating (with a ±250 prior) and moves away from it as that skill's own evidence builds up. Every score shows its ±, and the app says when a score still mostly reflects your overall level.
+
+- *Opening play, middlegame, endgame*: move accuracy in contested positions (win% 10–90) in each phase.
+- *Calculation accuracy*: finding the move when the second-best move is ≥ 10 win%-points worse.
+- *Calculation depth*: finding the engine's move where a depth-2 "quick look" picks something else.
+- *Calculation speed*: accuracy on the moves you play faster than your usual pace.
+- *Blunder avoidance*: how rarely you lose ≥ 20 win%-points in a contested position.
+- *Defence*: accuracy when you're worse (10–35% winning chances).
+- *Opening knowledge*: how many of your moves stay in opening theory.
+- *Under time pressure* and *converting wins* are shown as raw numbers but not scored: they happen too rarely per game to measure reliably. Definitions that showed no link to rating were dropped, and are listed in `SKILLS.md`.
+- *Opening variety* is a style dial, not a skill.
+
+In a check with 20 real games from 1550–1700-rated players, the placement test gave a base rating of 1520 (80% range 1400–1640), with skill scores of 46–57 (±7–10).
 
 The placement test plays 6 rapid, 10 blitz and 4 bullet games against ladder bots picked by a staircase (±200 points per result at first, then ±120, then ±70), rotating bot styles.
 
