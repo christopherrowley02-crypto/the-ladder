@@ -1554,3 +1554,268 @@ a {
 .slider-val strong {
   font-size: 1.4rem;
 }
+
+/* ---------- Placement + skills ---------- */
+
+.placement-hero {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+
+.placement-hero h1 {
+  margin: 0 0 4px;
+}
+
+.placement-hero p {
+  margin: 0;
+}
+
+.skill-list {
+  padding-left: 18px;
+  margin: 6px 0;
+  display: grid;
+  gap: 4px;
+  font-size: 0.93rem;
+}
+
+.slot-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 6px 2px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--bg-elev2);
+  font-size: 0.78rem;
+  min-width: 0;
+}
+
+.slot-n {
+  font-weight: 750;
+  font-size: 0.9rem;
+}
+
+.slot-tc {
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.slot.cat-bullet {
+  border-top: 3px solid var(--bad);
+}
+
+.slot.cat-blitz {
+  border-top: 3px solid var(--warn);
+}
+
+.slot.cat-rapid {
+  border-top: 3px solid var(--good);
+}
+
+.slot.won {
+  background: color-mix(in srgb, var(--good) 22%, var(--bg-elev2));
+}
+
+.slot.lost {
+  background: color-mix(in srgb, var(--bad) 18%, var(--bg-elev2));
+}
+
+.slot.drawn {
+  background: color-mix(in srgb, var(--muted) 18%, var(--bg-elev2));
+}
+
+.slot.won .slot-tc,
+.slot.lost .slot-tc,
+.slot.drawn .slot-tc {
+  color: var(--text);
+}
+
+.slot.next {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.progress-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.progress-line .progress {
+  flex: 1;
+  height: 8px;
+  margin: 0;
+}
+
+.next-game {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.next-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.next-name {
+  font-weight: 750;
+  font-size: 1.1rem;
+}
+
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.section-head h2 {
+  margin: 0;
+}
+
+.skills {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.skills-card .skills {
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  column-gap: 22px;
+}
+
+.skill-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.skill-name {
+  font-weight: 650;
+  font-size: 0.93rem;
+}
+
+.skill-score {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.skill-track {
+  position: relative;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--bg-elev2);
+  overflow: hidden;
+  margin-top: 3px;
+}
+
+.skill-band {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: color-mix(in srgb, var(--text) 14%, transparent);
+}
+
+.skill-fill {
+  position: relative;
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.4s ease;
+}
+
+.skill-fill.t-early {
+  background: #e0796b;
+}
+
+.skill-fill.t-growing {
+  background: #f2a94e;
+}
+
+.skill-fill.t-solid {
+  background: #e8cf4f;
+}
+
+.skill-fill.t-strong {
+  background: #6fcf86;
+}
+
+.skill-fill.t-elite {
+  background: #4fc3e8;
+}
+
+.skill-fill.t-variety {
+  background: var(--creative);
+}
+
+.skill-row.tentative .skill-fill {
+  opacity: 0.55;
+}
+
+.skill-sub {
+  margin-top: 2px;
+}
+
+.placement-result {
+  text-align: center;
+}
+
+.base-rating {
+  font-size: 3.2rem;
+  font-weight: 850;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  margin: 6px 0 2px;
+}
+
+.cat-ratings {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.cat-rating {
+  display: flex;
+  flex-direction: column;
+  padding: 8px;
+  border-radius: 10px;
+  background: var(--bg-elev2);
+}
+
+.strengths {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.danger-zone {
+  border-color: color-mix(in srgb, var(--bad) 45%, var(--line));
+}
+
+.reset-box {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+}
+
+.reset-box .toggle-row {
+  width: 100%;
+}
+
+.confirm-label {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+}

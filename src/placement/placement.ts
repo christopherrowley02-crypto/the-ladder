@@ -3,6 +3,9 @@ import type { PersonalityId } from '../bots/personalities';
 import { kvGet, kvSet } from '../db/db';
 import type { GameRecord } from '../game/types';
 import { userScore } from '../game/types';
+import type { RatedCategory } from '../core/timeControl';
+import type { CategoryRating } from '../profile/ratings';
+import { lichessToChesscom } from '../profile/conversion';
 
 /**
  * Placement test: 20 games across time controls against ladder bots chosen by an
@@ -113,4 +116,20 @@ export function rungForRating(rating: number): number {
     if (botRating(b, 'blitz').rating <= rating - 50) best = i;
   });
   return best;
+}
+
+/**
+ * One headline number: inverse-variance blend of your bullet, blitz and rapid estimates
+ * (Lichess scale), shown with an 80% range and the Chess.com blitz equivalent.
+ */
+export function baseRating(ratings: Record<RatedCategory, CategoryRating>): { mostLikely: number; low: number; high: number; chesscom: number; cats: RatedCategory[] } | null {
+  const parts = (['bullet', 'blitz', 'rapid'] as const).map((c) => ratings[c].current).filter((e): e is NonNullable<typeof e> => !!e);
+  if (!parts.length) return null;
+  const w = parts.map((e) => 1 / (e.se * e.se));
+  const W = w.reduce((a, b) => a + b, 0);
+  const est = parts.reduce((s, e, i) => s + e.mostLikely * w[i]!, 0) / W;
+  // Categories disagree a little by nature; don't let pooling claim more certainty than the best single one.
+  const se = Math.max(Math.sqrt(1 / W), Math.min(...parts.map((e) => e.se)) * 0.8);
+  const r10 = (x: number) => Math.round(x / 10) * 10;
+  return { mostLikely: r10(est), low: r10(est - 1.2816 * se), high: r10(est + 1.2816 * se), chesscom: r10(lichessToChesscom(est, 'blitz').rating), cats: parts.map((e) => e.cat) };
 }

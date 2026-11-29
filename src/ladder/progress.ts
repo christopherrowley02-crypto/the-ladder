@@ -86,3 +86,11 @@ export async function onLadderGameSaved(game: GameRecord): Promise<{ status: Mat
   await db.matches.update(m.id, patch);
   return unlocked === undefined ? { status } : { status, unlocked };
 }
+
+/** Unlock every rung up to `rung` (placement "jump the ladder"). Never locks anything. */
+export async function unlockUpTo(rung: number): Promise<LadderProgress> {
+  const p = await getProgress();
+  const next = { ...p, highestUnlocked: Math.min(ROSTER.length - 1, Math.max(p.highestUnlocked, rung)) };
+  await kvSet<LadderProgress>(KEY, next);
+  return next;
+}

@@ -21,6 +21,7 @@ import { EvalBar } from '../components/EvalBar';
 import { Banners } from '../components/Banners';
 import { opponentPortrait } from '../pixel/opponentPortrait';
 import { getAvatar } from '../pixel/avatars';
+import { getPlacement, nextGame, PLACEMENT_GAMES } from '../../placement/placement';
 
 export function PlayScreen({ query }: { query: URLSearchParams }) {
   const session = useActiveSession();
@@ -142,6 +143,10 @@ function GameView({ session }: { session: GameSession }) {
   const [savedId, setSavedId] = useState<number | null>(null);
   const [pending, setPending] = useState<{ from: string; to: string; promotion?: string } | null>(null);
   const [matchInfo, setMatchInfo] = useState<{ status: MatchStatus; next: 'w' | 'b'; unlockedName?: string } | null>(null);
+  const isPlacement = session.opts.mode === 'placement';
+  const placement = useLiveQuery(() => (isPlacement ? getPlacement() : Promise.resolve(null)), [isPlacement]);
+  const placementDone = !!placement && savedId !== null && savedId > 0 && placement.games.some((g) => g.gameId === savedId);
+  const placementNext = placementDone && placement ? nextGame(placement) : null;
   const userColor = session.opts.userColor;
   const oppColor = userColor === 'w' ? 'b' : 'w';
   const orientation = (userColor === 'w') !== flipped ? 'white' : 'black';
@@ -255,7 +260,33 @@ function GameView({ session }: { session: GameSession }) {
                 {matchInfo.unlockedName && <div className="unlock">New rung unlocked: {matchInfo.unlockedName}</div>}
               </div>
             )}
+            {isPlacement && placementDone && placement && (
+              <div className="match-line">
+                Placement: <strong>{placement.games.length}</strong> of {PLACEMENT_GAMES} done{placement.finishedAt ? ' — test complete! Your results are ready.' : '.'}
+              </div>
+            )}
             <div className="btn-row">
+              {isPlacement && placementNext && (
+                <button
+                  className="btn primary"
+                  onClick={() =>
+                    startGame({ opponentId: placementNext.bot.id, tcId: placementNext.tcId, color: placementNext.color, mode: 'placement', playerName: settings.playerName, sound: settings.sound })
+                  }
+                >
+                  Next placement game
+                </button>
+              )}
+              {isPlacement && placement?.finishedAt && placementDone && (
+                <button
+                  className="btn primary"
+                  onClick={() => {
+                    setActiveSession(null);
+                    navigate('/placement');
+                  }}
+                >
+                  See your results
+                </button>
+              )}
               {matchInfo && !matchInfo.status.outcome && (
                 <button
                   className="btn primary"
@@ -278,7 +309,7 @@ function GameView({ session }: { session: GameSession }) {
               )}
               {savedId !== null && savedId > 0 && (
                 <button
-                  className={`btn${matchInfo && !matchInfo.status.outcome ? '' : ' primary'}`}
+                  className={`btn${(matchInfo && !matchInfo.status.outcome) || isPlacement ? '' : ' primary'}`}
                   onClick={() => {
                     setActiveSession(null);
                     navigate(`/game/${savedId}`);
@@ -291,10 +322,10 @@ function GameView({ session }: { session: GameSession }) {
                 className="btn"
                 onClick={() => {
                   setActiveSession(null);
-                  navigate(session.opts.mode === 'ladder' ? '/' : '/play');
+                  navigate(session.opts.mode === 'ladder' ? '/' : isPlacement ? '/placement' : '/play');
                 }}
               >
-                {session.opts.mode === 'ladder' ? 'Back to ladder' : 'Done'}
+                {session.opts.mode === 'ladder' ? 'Back to ladder' : isPlacement ? 'Placement overview' : 'Done'}
               </button>
             </div>
             {savedId === -1 && <p className="muted small">Game aborted before your first move — not recorded.</p>}

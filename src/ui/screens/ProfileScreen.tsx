@@ -16,6 +16,9 @@ import { PATTERN_INFO } from '../../analysis/patterns/info';
 import type { PatternId } from '../../analysis/patterns';
 import { useChartColors } from '../useChartColors';
 import { navigate } from '../router';
+import { computeSkills, type SkillReport } from '../../profile/skills';
+import { SkillBars } from '../components/SkillBars';
+import { getPlacement } from '../../placement/placement';
 
 const r = Math.round;
 
@@ -25,10 +28,10 @@ export default function ProfileScreen() {
   const data = useMemo(() => {
     if (!games || !stored) return null;
     const analyses = new Map<number, GameAnalysis>(stored.map((s) => [s.gameId, s.data as GameAnalysis]));
-    return { ratings: computeRatings(games, analyses), stats: computeStats(games, analyses) };
+    return { ratings: computeRatings(games, analyses), stats: computeStats(games, analyses), skills: computeSkills(games, analyses) };
   }, [games, stored]);
   if (!data) return null;
-  const { ratings, stats } = data;
+  const { ratings, stats, skills } = data;
 
   if (stats.total === 0)
     return (
@@ -49,6 +52,7 @@ export default function ProfileScreen() {
     <div className="screen profile">
       <h1>You as a player</h1>
       <RatingHero ratings={ratings} />
+      <SkillsSection report={skills} />
       <div className="profile-grid">
         <section className="card">
           <h2>Strengths & weaknesses</h2>
@@ -526,6 +530,30 @@ function PatternsSection({ stats }: { stats: ProfileStats }) {
           Per game: {stats.errorsPerGame.blunders.toFixed(1)} blunders, {stats.errorsPerGame.mistakes.toFixed(1)} mistakes, {stats.errorsPerGame.inaccuracies.toFixed(1)} inaccuracies (n ={' '}
           {stats.analysed}).
         </p>
+      )}
+    </section>
+  );
+}
+
+function SkillsSection({ report }: { report: SkillReport }) {
+  const placement = useLiveQuery(() => getPlacement(), []);
+  return (
+    <section className="card skills-card">
+      <div className="section-head">
+        <h2>Skills</h2>
+        <button className="btn small" onClick={() => navigate('/placement')}>
+          {placement?.finishedAt ? 'Placement results' : placement ? 'Continue placement' : 'Take the placement test'}
+        </button>
+      </div>
+      {report.games === 0 ? (
+        <p className="muted">Skills appear once your games have been analysed.</p>
+      ) : (
+        <>
+          <p className="muted small">
+            1–100, from your last {report.games} analysed game{report.games === 1 ? '' : 's'} — each compared with real players analysed the same way (50 ≈ a 1600 Lichess player). They move as you play.
+          </p>
+          <SkillBars report={report} />
+        </>
       )}
     </section>
   );

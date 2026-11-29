@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { BOARD_THEMES, useSettings, type Settings } from '../settings';
+import { BOARD_THEMES, DEFAULT_SETTINGS, useSettings, type Settings } from '../settings';
 import { Board, PIECE_SET_NAMES } from '../components/Board';
 import { exportAllPgn, exportBackup, gamesSinceBackup, importBackup } from '../../db/backup';
 import { downloadText } from '../download';
@@ -9,6 +9,8 @@ import { analysisQueue } from '../../analysis/queue';
 import { navigate } from '../router';
 import { Portrait } from '../pixel/Portrait';
 import { getAvatar } from '../pixel/avatars';
+import { resetAll } from '../../db/reset';
+import { getActiveSession, setActiveSession } from '../activeGame';
 
 function Toggle({ label, hint, value, onChange }: { label: string; hint?: string; value: boolean; onChange: (v: boolean) => void }) {
   return (
@@ -174,6 +176,8 @@ export function SettingsScreen() {
         </div>
       </section>
 
+      <StartOver onExport={doExport} />
+
       <section className="card">
         <h2>About</h2>
         <p className="small">
@@ -182,5 +186,74 @@ export function SettingsScreen() {
         </p>
       </section>
     </div>
+  );
+}
+
+/** Danger zone: wipe all games and progress (optionally keeping preferences and character). */
+function StartOver({ onExport }: { onExport: () => Promise<void> }) {
+  const { settings, update } = useSettings();
+  const [open, setOpen] = useState(false);
+  const [keep, setKeep] = useState(true);
+  const [typed, setTyped] = useState('');
+  const [busy, setBusy] = useState(false);
+  const go = async () => {
+    setBusy(true);
+    const s = getActiveSession();
+    s?.dispose();
+    setActiveSession(null);
+    analysisQueue.clear();
+    await resetAll({ keepSettings: keep });
+    if (keep) {
+      update({ ...settings });
+      navigate('/');
+    } else {
+      update({ ...DEFAULT_SETTINGS });
+      navigate('/avatar');
+    }
+    setBusy(false);
+    setOpen(false);
+    setTyped('');
+  };
+  return (
+    <section className="card danger-zone">
+      <h2>Start over</h2>
+      <p className="small">
+        Back to a clean slate: every game, analysis, ladder rung, rating, skill score and placement result is erased from this device. This can't be undone — download a backup first if you might
+        want it back.
+      </p>
+      {!open ? (
+        <button className="btn danger" onClick={() => setOpen(true)}>
+          Reset everything…
+        </button>
+      ) : (
+        <div className="reset-box">
+          <button className="btn" onClick={() => void onExport()}>
+            Download a backup first
+          </button>
+          <label className="toggle-row">
+            <span className="toggle-label">Keep my settings and character</span>
+            <input type="checkbox" role="switch" checked={keep} onChange={(e) => setKeep(e.target.checked)} />
+          </label>
+          <label className="small confirm-label">
+            Type <strong>RESET</strong> to confirm
+            <input className="search" value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" aria-label="Type RESET to confirm" />
+          </label>
+          <div className="btn-row">
+            <button className="btn danger" disabled={typed.trim().toUpperCase() !== 'RESET' || busy} onClick={() => void go()}>
+              {busy ? 'Erasing…' : 'Erase everything and start over'}
+            </button>
+            <button
+              className="btn"
+              onClick={() => {
+                setOpen(false);
+                setTyped('');
+              }}
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
+    </section>
   );
 }

@@ -24,6 +24,7 @@ class AnalysisQueue {
   private pending: number[] = [];
   private current: QueueSnapshot['current'] = null;
   private running = false;
+  private generation = 0;
   private listeners = new Set<Listener>();
   private snapshot: QueueSnapshot = { current: null, pending: [] };
   preset: AnalysisPreset = 'standard';
@@ -45,6 +46,13 @@ class AnalysisQueue {
     this.pending.push(gameId);
     this.emit();
     void this.pump();
+  }
+
+  /** Forget everything queued (used by "start over"); a running job's result is discarded. */
+  clear(): void {
+    this.pending = [];
+    this.generation++;
+    this.emit();
   }
 
   /** Re-queue anything left unfinished (e.g. the tab was closed mid-analysis). */
@@ -73,6 +81,10 @@ class AnalysisQueue {
     if (!game) return;
     await db.games.update(id, { analysisStatus: 'running' });
     const engine = getAnalysisEngine();
+    const gen = this.generation;
+    const save = async (gameId: number, a: GameAnalysis) => {
+      if (gen === this.generation) await saveAnalysis(gameId, a);
+    };
     const passes: AnalysisPreset[] = this.preset === 'fast' ? ['fast', 'standard'] : ['standard'];
     try {
       let last: GameAnalysis | null = null;
@@ -97,10 +109,10 @@ class AnalysisQueue {
         });
         await save(id, refined);
       }
-      await db.games.update(id, { analysisStatus: 'done' });
+      if (gen === this.generation) await db.games.update(id, { analysisStatus: 'done' });
     } catch (e) {
       console.error('analysis failed', e);
-      await db.games.update(id, { analysisStatus: 'error' });
+      if (gen === this.generation) await db.games.update(id, { analysisStatus: 'error' });
     }
   }
 }
@@ -113,7 +125,7 @@ function partialWhiteWin(evals: PositionEval[], startFen: string): number[] {
   });
 }
 
-async function save(gameId: number, a: GameAnalysis): Promise<void> {
+async function saveAnalysis(gameId: number, a: GameAnalysis): Promise<void> {
   const rec: StoredAnalysis = { gameId, version: ANALYSIS_VERSION, preset: a.preset, createdAt: Date.now(), data: a };
   await db.analyses.put(rec);
 }

@@ -17,6 +17,7 @@ import './registerHooks';
 
 const AnalysisScreen = lazy(() => import('./screens/AnalysisScreen'));
 const ProfileScreen = lazy(() => import('./screens/ProfileScreen'));
+const PlacementScreen = lazy(() => import('./screens/PlacementScreen'));
 
 const NAV = [
   { path: '', label: 'Ladder', icon: '▲' },
@@ -95,6 +96,13 @@ export function App() {
       break;
     case 'mirror':
       screen = <MirrorScreen />;
+      break;
+    case 'placement':
+      screen = (
+        <Suspense fallback={<div className="muted">Loading…</div>}>
+          <PlacementScreen />
+        </Suspense>
+      );
       break;
     case 'bot':
       screen = <BotScreen id={route.path[1] ?? ''} />;
