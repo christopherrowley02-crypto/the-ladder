@@ -7,6 +7,8 @@ function rawText(s: SkillScore): string {
     case 'middlegame':
     case 'endgame':
       return `${Math.round(s.raw)}% accuracy`;
+    case 'calcSpeed':
+      return `${Math.round(s.raw)}% accuracy on quick moves`;
     case 'openingDepth':
       return `${s.raw.toFixed(1)} book moves a game`;
     case 'conversion':

@@ -217,6 +217,7 @@ function Results({ state, testGames, allGames, analyses }: { state: PlacementSta
   const pts = state.games.reduce((s, g) => s + g.score, 0);
   const jump = base ? rungForRating(base.mostLikely) : 0;
   const scored = report.skills.filter((s) => s.score !== null && s.confident).sort((a, b) => b.score! - a.score!);
+  const clearGap = scored.length >= 2 && scored[0]!.score! - scored.at(-1)!.score! > (scored[0]!.plusMinus ?? 0) + (scored.at(-1)!.plusMinus ?? 0);
   return (
     <div className="screen narrow">
       <div className="card placement-result">
@@ -244,18 +245,25 @@ function Results({ state, testGames, allGames, analyses }: { state: PlacementSta
           })}
         </div>
       </div>
-      {scored.length >= 2 && (
-        <section className="card strengths">
-          <div>
-            <div className="muted small">Strongest</div>
-            <strong>{SKILL_INFO[scored[0]!.id].label}</strong>
-          </div>
-          <div>
-            <div className="muted small">Most room to grow</div>
-            <strong>{SKILL_INFO[scored.at(-1)!.id].label}</strong>
-          </div>
-        </section>
-      )}
+      {scored.length >= 2 &&
+        (clearGap ? (
+          <section className="card strengths">
+            <div>
+              <div className="muted small">Strongest</div>
+              <strong>{SKILL_INFO[scored[0]!.id].label}</strong>
+            </div>
+            <div>
+              <div className="muted small">Most room to grow</div>
+              <strong>{SKILL_INFO[scored.at(-1)!.id].label}</strong>
+            </div>
+          </section>
+        ) : (
+          <section className="card">
+            <p className="muted small" style={{ margin: 0 }}>
+              Your skills are even so far: no gap between them is bigger than the uncertainty yet. Keep playing and the Profile will show where you're stronger or weaker.
+            </p>
+          </section>
+        ))}
       <section className="card">
         <h2>Your skills</h2>
         {analysed < testGames.length && <p className="muted small">{testGames.length - analysed} game(s) still being analysed — scores will update.</p>}
