@@ -20,6 +20,13 @@ interface Rec {
   plies: Array<[number, number, number, number, number]>;
 }
 
+/**
+ * A skill is scored if its value rises with rating and 40 typical games give an SE of at
+ * most MAX_SE on their own: beyond that, partial pooling would keep it pinned to your
+ * overall rating (the app pools every skill toward it with a ±250 prior).
+ */
+const MAX_SE = 1000;
+
 await loadOpenings();
 const recs: Rec[] = [];
 for (let k = 0; k < 16; k++) {
@@ -41,7 +48,7 @@ for (const g of recs) {
   const phases = computePhases(fens, opening?.lastBookPly ?? -1);
   const [base, inc] = g.tc.split('+').map(Number) as [number, number];
   for (const color of [0, 1] as const) {
-    const plies: SkillPly[] = g.plies.map(([wb, wa, , secondLoss, sh], i) => {
+    const plies: SkillPly[] = g.plies.map(([wb, wa, best, secondLoss, sh], i) => {
       const mine = i % 2 === color;
       const prev = i >= 2 ? g.clocks[i - 2]! * 10 : base * 1000;
       const after = (g.clocks[i] ?? 0) * 10;
@@ -50,6 +57,7 @@ for (const g of recs) {
         winBefore: wb,
         loss: Math.max(0, wb - wa),
         secondLoss,
+        isBest: best === 1,
         shallowAgree: sh === -1 ? null : sh === 1,
         phase: phases[i] ?? 'middlegame',
         timeMs: Math.max(0, prev + inc * 1000 - after),
@@ -112,21 +120,32 @@ const lines = [
   '',
   'Each skill is a quantity measured on your own analysed games. For each one we fit `E[value] = c0 + c1·(rating − 1500)/1000 + offset[time control]` on the human sample and invert it: your score says which rating typically produces your value, mapped onto 1–100 by `(rating − 400) / 24` (Lichess 1600 ≈ 50, 2800 ≈ 100). Time-control offsets mean a bullet game is compared with bullet players.',
   '',
-  '| Skill | What it measures | Observations | Slope per 1000 pts | Bullet / rapid offset | Signal (r) |',
-  '|---|---|---|---|---|---|',
+  '| Skill | What it measures | Observations | Per game | Slope per 1000 pts | Bullet / rapid offset | Signal (r) | ± after 40 games | Scored? |',
+  '|---|---|---|---|---|---|---|---|---|',
 ];
 for (const id of SKILL_ORDER) {
   const rows = data[id] ?? [];
   if (rows.length < 50) {
-    lines.push(`| ${SKILL_INFO[id].label} | ${SKILL_INFO[id].what} | ${rows.length} | — | — | not enough data |`);
+    lines.push(`| ${SKILL_INFO[id].label} | ${SKILL_INFO[id].what} | ${rows.length} | — | — | — | — | — | no: not enough data |`);
     continue;
   }
   const f = fit(rows);
   const xs = rows.map((r) => 1500 + 1000 * r.x);
+  // Precision rule: score a skill only if ~40 typical games pin it to within ±MAX_SE rating points.
+  const perGame = rows.length / (2 * recs.length);
+  const se40 = f.c1 > 0 ? (1.5 * f.sigma * 1000) / Math.sqrt(Math.max(1, perGame * 40)) / f.c1 : Infinity;
+  const scored = f.c1 > 0 && se40 <= MAX_SE;
   const norm: SkillNorm = { c0: f.c0, c1: f.c1, offset: { blitz: 0, bullet: f.dBullet, rapid: f.dRapid }, sigma: f.sigma, n: rows.length, range: [Math.round(Math.min(...xs)), Math.round(Math.max(...xs))] };
-  if (f.c1 > 0) out.norms[id] = norm;
-  lines.push(`| ${SKILL_INFO[id].label} | ${SKILL_INFO[id].what} | ${rows.length} | ${f.c1.toFixed(3)} | ${f.dBullet.toFixed(3)} / ${f.dRapid.toFixed(3)} | ${f.corr.toFixed(2)}${f.c1 > 0 ? '' : ' (no usable signal — not scored)'} |`);
+  if (scored) out.norms[id] = norm;
+  const why = f.c1 <= 0 ? 'no: no positive link to rating' : scored ? 'yes' : 'no: too imprecise';
+  lines.push(`| ${SKILL_INFO[id].label} | ${SKILL_INFO[id].what} | ${rows.length} | ${perGame.toFixed(1)} | ${f.c1.toFixed(3)} | ${f.dBullet.toFixed(3)} / ${f.dRapid.toFixed(3)} | ${f.corr.toFixed(2)} | ${Number.isFinite(se40) ? `±${Math.round(se40)}` : '—'} | ${why} |`);
 }
+lines.push('');
+lines.push(`**Which skills are scored.** A skill is scored if its value rises with rating in the human sample and about 40 typical games would pin it, on their own evidence, to within ±${MAX_SE} rating points. "Per game" is how many observations one player-game yields on average; "± after 40 games" is that skill's own precision.`);
+lines.push('');
+lines.push('**Partial pooling.** Single skills are noisy (see the ± column), so the app does not report the raw inversion. Each skill starts at your overall rating, with a ±250-point prior (an assumption about how far one skill typically sits from a player\u2019s overall level), and moves away from it as that skill\u2019s own evidence accumulates. The score shown is the combined estimate, with its ±; the app says when a score still comes mostly from your overall rating. Precise skills (opening, middlegame, blunder avoidance) move quickly; noisy ones move slowly.');
+lines.push('');
+lines.push('**Definitions tried and dropped** because they showed no positive link to rating in this sample: *share of moves played out of time trouble* (stronger players spend their clock and get low more often), *extra time spent on critical moves* relative to your usual pace, and *saving lost games* (at low ratings the opponent often gives the win back, so it measures the opponent as much as you). Time is measured instead as accuracy under time pressure, and defence as accuracy when worse. Calculation speed was first measured on only-move positions, which are too rare (under 2 per game) to be useful; it is now accuracy on your faster-than-usual moves.');
 lines.push('');
 lines.push('**Opening variety** is a style dial, not a skill: the normalised entropy of your first two moves as each colour across recent games (100 = you rarely repeat yourself).');
 lines.push('');

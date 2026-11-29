@@ -41,7 +41,7 @@ export default function PlacementScreen() {
   const analyses = new Map<number, GameAnalysis>(stored.map((s) => [s.gameId, s.data as GameAnalysis]));
   const testGames = state.games.map((p) => byId.get(p.gameId)).filter((g): g is GameRecord => !!g);
   if (state.finishedAt) return <Results state={state} testGames={testGames} allGames={allGames} analyses={analyses} />;
-  return <InProgress state={state} testGames={testGames} analyses={analyses} />;
+  return <InProgress state={state} testGames={testGames} allGames={allGames} analyses={analyses} />;
 }
 
 function Intro() {
@@ -131,11 +131,11 @@ function SlotGrid({ state }: { state: PlacementState }) {
   );
 }
 
-function InProgress({ state, testGames, analyses }: { state: PlacementState; testGames: GameRecord[]; analyses: Map<number, GameAnalysis> }) {
+function InProgress({ state, testGames, allGames, analyses }: { state: PlacementState; testGames: GameRecord[]; allGames: GameRecord[]; analyses: Map<number, GameAnalysis> }) {
   const { settings } = useSettings();
   const next = nextGame(state)!;
   const [confirmQuit, setConfirmQuit] = useState(false);
-  const report = useMemo(() => computeSkills(testGames, analyses, PLACEMENT_GAMES), [testGames, analyses]);
+  const report = useMemo(() => computeSkills(testGames, analyses, PLACEMENT_GAMES, undefined, baseRating(computeRatings(allGames, analyses))?.mostLikely ?? null), [testGames, allGames, analyses]);
   const analysed = testGames.filter((g) => analyses.has(g.id!)).length;
   const tc = getTimeControl(next.tcId);
   const play = () => {
@@ -212,7 +212,7 @@ function Results({ state, testGames, allGames, analyses }: { state: PlacementSta
   const [confirmRetake, setConfirmRetake] = useState(false);
   const ratings = useMemo(() => computeRatings(allGames, analyses), [allGames, analyses]);
   const base = baseRating(ratings);
-  const report = useMemo(() => computeSkills(testGames, analyses, PLACEMENT_GAMES), [testGames, analyses]);
+  const report = useMemo(() => computeSkills(testGames, analyses, PLACEMENT_GAMES, undefined, base?.mostLikely ?? null), [testGames, analyses, base?.mostLikely]);
   const analysed = testGames.filter((g) => analyses.has(g.id!)).length;
   const pts = state.games.reduce((s, g) => s + g.score, 0);
   const jump = base ? rungForRating(base.mostLikely) : 0;

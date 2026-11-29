@@ -30,12 +30,12 @@ export const SKILL_INFO: Record<SkillId, { label: string; what: string; unit: 'm
   middlegame: { label: 'Middlegame', what: 'Move accuracy in the middlegame (contested positions).', unit: 'move', minN: 60 },
   endgame: { label: 'Endgame', what: 'Move accuracy once few pieces remain (contested positions).', unit: 'move', minN: 30 },
   calcAccuracy: { label: 'Calculation accuracy', what: 'Finding the move in positions where only one move holds.', unit: 'move', minN: 15 },
-  calcDepth: { label: 'Calculation depth', what: 'Finding only-moves that a quick look would miss (they need deeper calculation).', unit: 'move', minN: 8 },
-  calcSpeed: { label: 'Calculation speed', what: 'Finding the only move while moving faster than your usual pace.', unit: 'move', minN: 8 },
+  calcDepth: { label: 'Calculation depth', what: 'Finding the engine’s move in positions where a quick (depth-2) look picks something else, i.e. the move needs deeper calculation.', unit: 'move', minN: 40 },
+  calcSpeed: { label: 'Calculation speed', what: 'Move accuracy on the moves you play faster than your usual pace (contested positions).', unit: 'move', minN: 60 },
   safety: { label: 'Blunder avoidance', what: 'How rarely you make big errors (≥ 20% winning chances) in contested positions.', unit: 'move', minN: 60 },
-  clock: { label: 'Clock management', what: 'Share of your moves played without time trouble (timed games).', unit: 'move', minN: 60 },
+  clock: { label: 'Under time pressure', what: 'Move accuracy with little time left (under 10% of your starting clock, at least 10 s), in contested positions.', unit: 'move', minN: 20 },
   conversion: { label: 'Converting wins', what: 'Winning the games where you reached a winning position.', unit: 'game', minN: 4 },
-  defense: { label: 'Defence', what: 'Saving (drawing or winning) games where you were losing.', unit: 'game', minN: 4 },
+  defense: { label: 'Defence', what: 'Move accuracy when you are worse (10–35% winning chances).', unit: 'move', minN: 30 },
   openingDepth: { label: 'Opening knowledge', what: 'How many of your moves stay within known opening theory.', unit: 'game', minN: 6 },
 };
 
@@ -47,6 +47,8 @@ export interface SkillPly {
   winBefore: number;
   loss: number;
   secondLoss: number;
+  /** Played the engine's best move. */
+  isBest: boolean;
   shallowAgree: boolean | null;
   phase: Phase;
   /** Time spent on the move and the clock before it (ms), null when untimed/unknown. */
@@ -77,26 +79,25 @@ export function observe(g: SkillGameInput): Observations {
   const mine = g.plies.filter((p) => p.mine);
   const times = mine.map((p) => p.timeMs).filter((t): t is number => t !== null && t > 0);
   const median = times.length ? [...times].sort((a, b) => a - b)[Math.floor(times.length / 2)]! : null;
-  const low = Math.max(20_000, g.baseMs * 0.1);
   for (const p of mine) {
     const contested = p.winBefore >= 10 && p.winBefore <= 90;
     if (contested) {
       push(p.phase === 'opening' ? 'opening' : p.phase === 'middlegame' ? 'middlegame' : 'endgame', moveAccuracy(p.loss));
       push('safety', p.loss >= 20 ? 0 : 1);
-      if (p.secondLoss >= CRITICAL) {
-        const ok = p.loss < SUCCESS ? 1 : 0;
-        push('calcAccuracy', ok);
-        if (p.shallowAgree === false) push('calcDepth', ok);
-        if (median !== null && p.timeMs !== null && p.timeMs < median) push('calcSpeed', ok);
+      if (p.winBefore <= 35) push('defense', moveAccuracy(p.loss));
+      if (g.baseMs > 0 && p.clockBeforeMs !== null && p.ply >= 2 && p.clockBeforeMs < Math.max(10_000, g.baseMs * 0.1)) push('clock', moveAccuracy(p.loss));
+      if (p.secondLoss >= CRITICAL) push('calcAccuracy', p.loss < SUCCESS ? 1 : 0);
+      if (p.shallowAgree === false) {
+        const found = p.isBest || p.loss < 1 ? 1 : 0;
+        push('calcDepth', found);
       }
+      if (median !== null && p.timeMs !== null && p.timeMs < median) push('calcSpeed', moveAccuracy(p.loss));
     }
-    if (g.baseMs > 0 && p.clockBeforeMs !== null && p.ply >= 2) push('clock', p.clockBeforeMs < low ? 0 : 1);
   }
   // Game-level: conversion and defence (two consecutive own moves past the threshold).
   const w = mine.map((p) => Math.max(0, p.winBefore - p.loss));
   const reached = (f: (x: number) => boolean) => w.some((x, i) => i > 0 && f(x) && f(w[i - 1]!));
   if (reached((x) => x >= 85)) push('conversion', g.score === 1 ? 1 : 0);
-  if (reached((x) => x <= 15)) push('defense', g.score > 0 ? 1 : 0);
   if (g.ownBookMoves !== null) push('openingDepth', g.ownBookMoves);
   return o;
 }
@@ -127,35 +128,70 @@ export const scoreFromRating = (r: number) => Math.max(1, Math.min(100, Math.rou
 export interface SkillScore {
   id: SkillId;
   score: number | null;
-  /** Rating whose typical value matches yours (Lichess scale). */
+  /** Rating (Lichess scale) this part of your game plays like. */
   ratingEq: number | null;
-  /** ± in score points (~1 SE). */
+  /** ± in score points (~1 SD). */
   plusMinus: number | null;
   n: number;
   /** Raw value (accuracy %, success rate %, moves…) for display. */
   raw: number | null;
+  /** Enough observations for the skill's own minimum. */
   confident: boolean;
+  /** Share of the estimate that comes from this skill's own evidence (0–1); the rest is your overall rating. */
+  weight: number;
 }
 
+/**
+ * Prior for partial pooling: each skill starts at your overall rating and moves away
+ * from it as skill-specific evidence accumulates. PRIOR_SD is an assumption: how far
+ * one skill typically sits from a player's overall level (Lichess points).
+ */
+export const PRIOR_SD = 250;
+
 /** Estimate one skill from pooled observations, adjusting each for its time control. */
-export function scoreSkill(id: SkillId, obs: Array<{ v: number; cat: SkillGameInput['cat'] }>, norms: SkillNorms = SKILL_NORMS): SkillScore {
+export function scoreSkill(
+  id: SkillId,
+  obs: Array<{ v: number; cat: SkillGameInput['cat'] }>,
+  norms: SkillNorms = SKILL_NORMS,
+  prior: { rating: number; sd: number } | null = null,
+): SkillScore {
   const n = obs.length;
   const raw = n ? obs.reduce((a, o) => a + o.v, 0) / n : null;
   const norm = norms.norms[id];
-  if (!norm || !n || !(norm.c1 > 0)) return { id, score: null, ratingEq: null, plusMinus: null, n, raw, confident: false };
-  const adj = obs.reduce((a, o) => a + o.v - norm.offset[o.cat === 'untimed' ? 'rapid' : o.cat], 0) / n;
-  const x = (adj - norm.c0) / norm.c1;
-  const ratingEq = Math.max(200, Math.min(3000, 1500 + 1000 * x));
-  // Observations within a game are correlated: inflate the naive SE by 1.5.
-  const seRating = (1.5 * norm.sigma * 1000) / Math.sqrt(n) / norm.c1;
+  const none: SkillScore = { id, score: null, ratingEq: null, plusMinus: null, n, raw, confident: false, weight: 0 };
+  if (!norm || !(norm.c1 > 0)) return none;
+  // Evidence from this skill alone (observations within a game are correlated: SE inflated 1.5×).
+  let dataRating: number | null = null;
+  let dataSe = Infinity;
+  if (n) {
+    const adj = obs.reduce((a, o) => a + o.v - norm.offset[o.cat === 'untimed' ? 'rapid' : o.cat], 0) / n;
+    dataRating = Math.max(200, Math.min(3000, 1500 + (1000 * (adj - norm.c0)) / norm.c1));
+    dataSe = (1.5 * norm.sigma * 1000) / Math.sqrt(n) / norm.c1;
+  }
+  let rating: number;
+  let sd: number;
+  let weight: number;
+  if (prior) {
+    const wd = dataRating === null ? 0 : 1 / dataSe ** 2;
+    const wp = 1 / prior.sd ** 2;
+    rating = (wd * (dataRating ?? 0) + wp * prior.rating) / (wd + wp);
+    sd = 1 / Math.sqrt(wd + wp);
+    weight = wd / (wd + wp);
+  } else {
+    if (dataRating === null) return none;
+    rating = dataRating;
+    sd = dataSe;
+    weight = 1;
+  }
   return {
     id,
-    score: scoreFromRating(ratingEq),
-    ratingEq: Math.round(ratingEq / 10) * 10,
-    plusMinus: Math.round(seRating / 24),
+    score: scoreFromRating(rating),
+    ratingEq: Math.round(rating / 10) * 10,
+    plusMinus: Math.round(sd / 24),
     n,
     raw,
     confident: n >= SKILL_INFO[id].minN,
+    weight,
   };
 }
 
@@ -170,6 +206,7 @@ export function skillInputFromGame(g: GameRecord, a: GameAnalysis): SkillGameInp
       winBefore: m.winBefore,
       loss: m.loss,
       secondLoss: m.secondLoss,
+      isBest: m.uci === m.bestUci,
       shallowAgree: m.shallowAgree ?? null,
       phase: m.phase,
       timeMs: g.baseSec > 0 ? m.timeSpentMs : null,
@@ -190,7 +227,14 @@ export interface SkillReport {
 }
 
 /** Skills from your most recent analysed games (default: the last 40). */
-export function computeSkills(games: GameRecord[], analyses: Map<number, GameAnalysis>, lastN = 40, norms: SkillNorms = SKILL_NORMS): SkillReport {
+export function computeSkills(
+  games: GameRecord[],
+  analyses: Map<number, GameAnalysis>,
+  lastN = 40,
+  norms: SkillNorms = SKILL_NORMS,
+  /** Your overall rating (Lichess), if known: skills are pooled toward it. */
+  overall: number | null = null,
+): SkillReport {
   const recent = games
     .filter((g) => g.result !== '*' && g.id !== undefined && analyses.has(g.id))
     .sort((a, b) => b.createdAt - a.createdAt)
@@ -200,7 +244,8 @@ export function computeSkills(games: GameRecord[], analyses: Map<number, GameAna
     const input = skillInputFromGame(g, analyses.get(g.id!)!);
     for (const [k, vs] of Object.entries(observe(input)) as Array<[SkillId, number[]]>) for (const v of vs) (pooled[k] ??= []).push({ v, cat: input.cat });
   }
-  const skills = SKILL_ORDER.map((id) => scoreSkill(id, pooled[id] ?? [], norms));
+  const prior = overall === null ? null : { rating: overall, sd: PRIOR_SD };
+  const skills = SKILL_ORDER.map((id) => scoreSkill(id, pooled[id] ?? [], norms, prior));
   // Variety: entropy of (colour, first two own moves) choices.
   const keys = recent.map((g) => `${g.userColor}:${g.moves.filter((m) => m.color === g.userColor).slice(0, 2).map((m) => m.san).join(' ')}`);
   let variety: SkillReport['variety'] = null;

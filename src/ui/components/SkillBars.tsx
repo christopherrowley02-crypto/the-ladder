@@ -10,12 +10,13 @@ function rawText(s: SkillScore): string {
     case 'openingDepth':
       return `${s.raw.toFixed(1)} book moves a game`;
     case 'conversion':
-    case 'defense':
       return `${Math.round(100 * s.raw)}% of ${s.n} game${s.n === 1 ? '' : 's'}`;
+    case 'defense':
+      return `${Math.round(s.raw)}% accuracy when worse`;
     case 'safety':
       return `${(100 * (1 - s.raw)).toFixed(1)}% big errors`;
     case 'clock':
-      return `${Math.round(100 * s.raw)}% of moves out of time trouble`;
+      return `${Math.round(s.raw)}% accuracy in time trouble`;
     default:
       return `found ${Math.round(100 * s.raw)}% of ${s.n}`;
   }
@@ -42,7 +43,7 @@ export function SkillBars({ report, compact, baseline }: { report: SkillReport; 
         const lo = score === null ? 0 : Math.max(1, score - pm);
         const hi = score === null ? 0 : Math.min(100, score + pm);
         return (
-          <div key={s.id} className={`skill-row${s.confident ? '' : ' tentative'}`} title={info.what}>
+          <div key={s.id} className={`skill-row${s.confident && s.weight >= 0.35 ? '' : ' tentative'}${score === null ? ' unscored' : ''}`} title={info.what}>
             <div className="skill-head">
               <span className="skill-name">{info.label}</span>
               <span className="skill-score">
@@ -73,10 +74,8 @@ export function SkillBars({ report, compact, baseline }: { report: SkillReport; 
             {!compact && (
               <div className="skill-sub muted small">
                 {score === null
-                  ? s.n === 0
-                    ? 'No data yet.'
-                    : rawText(s)
-                  : `${s.confident ? '' : 'Needs more games · '}plays like ~${s.ratingEq} · ${rawText(s)}`}
+                  ? `${s.n === 0 ? 'No data yet' : rawText(s)} · not scored: too few chances per game to measure reliably`
+                  : [s.weight < 0.35 ? 'Mostly your overall level so far' : s.confident ? null : 'Needs more games', `plays like ~${s.ratingEq}`, s.n ? rawText(s) : null].filter(Boolean).join(' · ')}
               </div>
             )}
           </div>

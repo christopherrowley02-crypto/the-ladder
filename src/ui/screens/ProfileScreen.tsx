@@ -20,7 +20,7 @@ import { navigate } from '../router';
 import { computeSkills, type SkillReport } from '../../profile/skills';
 import { SkillBars } from '../components/SkillBars';
 import { EmptyState } from '../components/EmptyState';
-import { getPlacement } from '../../placement/placement';
+import { baseRating, getPlacement } from '../../placement/placement';
 
 const r = Math.round;
 
@@ -30,10 +30,12 @@ export default function ProfileScreen() {
   const data = useMemo(() => {
     if (!games || !stored) return null;
     const analyses = new Map<number, GameAnalysis>(stored.map((s) => [s.gameId, s.data as GameAnalysis]));
-    return { ratings: computeRatings(games, analyses), stats: computeStats(games, analyses), skills: computeSkills(games, analyses), analyses };
+    const ratings = computeRatings(games, analyses);
+    const overall = baseRating(ratings)?.mostLikely ?? null;
+    return { ratings, stats: computeStats(games, analyses), skills: computeSkills(games, analyses, 40, undefined, overall), overall, analyses };
   }, [games, stored]);
   if (!data) return null;
-  const { ratings, stats, skills, analyses } = data;
+  const { ratings, stats, skills, analyses, overall } = data;
 
   if (stats.total === 0)
     return (
@@ -64,7 +66,7 @@ export default function ProfileScreen() {
     <div className="screen profile">
       <h1>You as a player</h1>
       <RatingHero ratings={ratings} />
-      <SkillsSection report={skills} games={games ?? []} analyses={analyses} />
+      <SkillsSection report={skills} games={games ?? []} analyses={analyses} overall={overall} />
       <div className="profile-grid">
         <section className="card">
           <h2>Strengths & weaknesses</h2>
@@ -547,7 +549,7 @@ function PatternsSection({ stats }: { stats: ProfileStats }) {
   );
 }
 
-function SkillsSection({ report, games, analyses }: { report: SkillReport; games: GameRecord[]; analyses: Map<number, GameAnalysis> }) {
+function SkillsSection({ report, games, analyses, overall }: { report: SkillReport; games: GameRecord[]; analyses: Map<number, GameAnalysis>; overall: number | null }) {
   const placement = useLiveQuery(() => getPlacement(), []);
   const baseline = useMemo(() => {
     if (!placement?.finishedAt) return null;
@@ -556,8 +558,10 @@ function SkillsSection({ report, games, analyses }: { report: SkillReport; games
       games.filter((g) => g.id !== undefined && ids.has(g.id)),
       analyses,
       placement.games.length,
+      undefined,
+      overall,
     );
-  }, [placement, games, analyses]);
+  }, [placement, games, analyses, overall]);
   return (
     <section className="card skills-card">
       <div className="section-head">
@@ -571,7 +575,7 @@ function SkillsSection({ report, games, analyses }: { report: SkillReport; games
       ) : (
         <>
           <p className="muted small">
-            1–100, from your last {report.games} analysed game{report.games === 1 ? '' : 's'} — each compared with real players analysed the same way (50 ≈ a 1600 Lichess player). They move as you play.
+            1–100, from your last {report.games} analysed game{report.games === 1 ? '' : 's'}, each compared with real players analysed the same way (50 ≈ a 1600 Lichess player). Every skill starts at your overall level and moves as your games show where you're stronger or weaker.
           </p>
           <SkillBars report={report} baseline={baseline} />
           {baseline && <p className="muted small">▲▼ change since your placement test.</p>}
