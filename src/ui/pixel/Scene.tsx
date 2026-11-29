@@ -296,15 +296,35 @@ function Walker({ spec, x, y, walking, className }: { spec: PortraitSpec; x: num
   );
 }
 
+/** A small table with a chessboard on it (for face-offs). */
+function ChessTable({ x, y }: { x: number; y: number }) {
+  const cells: ReactNode[] = [];
+  for (let i = 0; i < 8; i++) cells.push(<rect key={i} x={x + 2 + i * 2} y={y - 1} width={2} height={1} fill={i % 2 ? '#4a2c17' : '#f3e2b8'} />);
+  return (
+    <g>
+      <rect x={x} y={y} width={20} height={2} fill="#8a5530" />
+      <rect x={x} y={y + 2} width={20} height={1} fill="#5a3219" />
+      <rect x={x + 2} y={y + 3} width={2} height={5} fill="#5a3219" />
+      <rect x={x + 16} y={y + 3} width={2} height={5} fill="#5a3219" />
+      {cells}
+      <rect x={x + 5} y={y - 4} width={1} height={3} fill="#f3e2b8" />
+      <rect x={x + 14} y={y - 4} width={1} height={3} fill="#2a1d1f" />
+    </g>
+  );
+}
+
 export const PixelScene = memo(function PixelScene({
   kind,
   you,
   opponent,
   time,
   seed = 'ladder',
+  duel,
   children,
 }: {
   kind: SceneKind;
+  /** Face-off: you and the opponent either side of a little chess table. */
+  duel?: boolean;
   you?: PortraitSpec;
   opponent?: PortraitSpec;
   time?: TimeOfDay;
@@ -352,8 +372,18 @@ export const PixelScene = memo(function PixelScene({
             <rect className="beacon" x={60} y={35} width={1} height={1} fill="#ff4d4d" />
           </g>
         )}
-        {opponent && <Walker spec={opponent} x={128 - 1} y={kind === 'city' ? 14 : 16} className="climber" />}
-        {you && <Walker spec={you} x={kind === 'city' ? 70 : 76} y={kind === 'city' ? 36 : 41} walking className="pacer" />}
+        {duel ? (
+          <>
+            <ChessTable x={72} y={kind === 'city' ? 47 : 52} />
+            {you && <Walker spec={you} x={56} y={kind === 'city' ? 36 : 41} className="climber" />}
+            {opponent && <Walker spec={opponent} x={94} y={kind === 'city' ? 36 : 41} className="climber late" />}
+          </>
+        ) : (
+          <>
+            {opponent && <Walker spec={opponent} x={128 - 1} y={kind === 'city' ? 14 : 16} className="climber" />}
+            {you && <Walker spec={you} x={kind === 'city' ? 70 : 76} y={kind === 'city' ? 36 : 41} walking className="pacer" />}
+          </>
+        )}
         {fireflies && (
           <g className="fireflies">
             {[0, 1, 2, 3, 4, 5].map((k) => (

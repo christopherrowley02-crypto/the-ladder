@@ -2192,6 +2192,10 @@ a {
   animation: bob 1.6s steps(1, end) infinite;
 }
 
+.pixel-scene .climber.late .walker-body {
+  animation-delay: -0.8s;
+}
+
 @keyframes bob {
   0%,
   50% {

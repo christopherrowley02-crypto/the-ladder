@@ -14,7 +14,8 @@ import { userScore } from '../../game/types';
 import { getTimeControl } from '../../core/timeControl';
 import { QUALITY_MODEL } from '../../profile/qualityModel';
 import { Portrait } from '../pixel/Portrait';
-import { botPortrait } from '../pixel/avatars';
+import { botPortrait, getAvatar } from '../pixel/avatars';
+import { PixelScene } from '../pixel/Scene';
 
 export function BotScreen({ id }: { id: string }) {
   const bot = getBot(id);
@@ -50,6 +51,11 @@ export function BotScreen({ id }: { id: string }) {
         ← Ladder
       </button>
       <div className="card bot-card">
+        {settings.look !== 'classic' && (
+          <div className="hero-scene">
+            <PixelScene kind={settings.look === 'neon' ? 'city' : 'valley'} you={getAvatar(settings.avatarId).portrait} opponent={botPortrait(bot)} duel seed={bot.id} />
+          </div>
+        )}
         <div className="muted small">
           Rung {idx + 1} · {tier.name} tier{bot.boss ? ' · Boss' : ''}
         </div>

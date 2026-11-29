@@ -359,7 +359,7 @@
 
 [data-look='neon'] .topbar,
 [data-look='neon'] .bottom-nav {
-  background: rgba(10, 6, 19, 0.88);
+  background: rgba(10, 6, 19, 0.97);
   border-color: rgba(255, 79, 176, 0.6);
   box-shadow: 0 0 14px rgba(255, 79, 176, 0.25);
 }
