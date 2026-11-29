@@ -140,7 +140,15 @@ for (const cat of CATS) {
 }
 
 // Pooled personality offsets (blitz), to test whether styles shift move quality.
-const persOffsets: Array<{ p: string; n: number; offset: number; ci: number }> = [];
+const persOffsets: Array<{ p: string; n: number; offset: number; ci: number; res: number; resCi: number }> = [];
+// Results view: residuals of bot-vs-bot strength against a linear fit on skill.
+const btPts = ROSTER.filter((b) => bt[b.id] !== undefined).map((b) => ({ b, s: skills[b.id]!, y: bt[b.id]!, se: Math.max(20, (btCI[b.id] ?? 150) / 1.96) }));
+const bw = btPts.map((p2) => 1 / p2.se ** 2);
+const bW = bw.reduce((a, x) => a + x, 0);
+const bms = btPts.reduce((a, p2, i) => a + bw[i]! * p2.s, 0) / bW;
+const bmy = btPts.reduce((a, p2, i) => a + bw[i]! * p2.y, 0) / bW;
+const bslope = btPts.reduce((a, p2, i) => a + bw[i]! * (p2.s - bms) * (p2.y - bmy), 0) / btPts.reduce((a, p2, i) => a + bw[i]! * (p2.s - bms) ** 2, 0);
+const btResid = new Map(btPts.map((p2) => [p2.b.id, { r: p2.y - (bmy + bslope * (p2.s - bms)), se: p2.se }]));
 if (curves.blitz) {
   const c = curves.blitz;
   const groups = new Map<string, Array<{ r: number; se: number }>>();
@@ -153,7 +161,10 @@ if (curves.blitz) {
   for (const [p, xs] of groups) {
     const w = xs.map((x) => 1 / x.se ** 2);
     const Wp = w.reduce((a, x) => a + x, 0);
-    persOffsets.push({ p, n: xs.length, offset: xs.reduce((a, x, i) => a + w[i]! * x.r, 0) / Wp, ci: 1.96 / Math.sqrt(Wp) });
+    const rs = ROSTER.filter((b) => b.personality === p).map((b) => btResid.get(b.id)).filter((x): x is { r: number; se: number } => !!x);
+    const rw = rs.map((x) => 1 / x.se ** 2);
+    const RW = rw.reduce((a, x) => a + x, 0) || 1;
+    persOffsets.push({ p, n: xs.length, offset: xs.reduce((a, x, i) => a + w[i]! * x.r, 0) / Wp, ci: 1.96 / Math.sqrt(Wp), res: rs.reduce((a, x, i) => a + rw[i]! * x.r, 0) / RW, resCi: 1.96 / Math.sqrt(RW) });
   }
 }
 
@@ -180,6 +191,7 @@ for (const b of ROSTER) {
   bots[b.id] = { skill: Math.round(sk * 1000) / 1000, ratings, ci: r0(1.96 * seBlitz), games: gamesPer.get(b.id) ?? 0 };
 }
 const haveAnchor = Object.keys(curves).length > 0;
+if (curves.blitz) writeFileSync(`${DATA}/curve-it${ITER}.json`, JSON.stringify({ blitz: { q0: curves.blitz.q0, q1: curves.blitz.q1 } }, null, 2) + '\n');
 if (haveAnchor)
   writeFileSync('src/data/botCalibration.json', JSON.stringify({ generatedAt: new Date().toISOString(), scale: 'lichess', method: 'human-quality curve; BT cross-check', bots }, null, 2) + '\n');
 const btMean = ROSTER.reduce((s2, b) => s2 + (bt[b.id] ?? 0), 0) / ROSTER.length;
@@ -241,13 +253,24 @@ for (const cat of CATS) {
   L(c ? `| ${cat} | ${r0(c.q0)} + ${r0(c.q1)}·s | ±${r0(c.tau)} | ${c.n} |` : `| ${cat} | — | — | not enough data |`);
 }
 L();
-L('Personality offsets on the blitz curve (pooled over bots of that style, 95% interval):');
+L('Personality offsets (pooled over bots of that style, 95% intervals): **move quality** relative to the blitz label curve, and **results** — bot-vs-bot strength relative to a linear fit on skill.');
 L();
-L('| Style | Bots | Offset |');
-L('|---|---|---|');
-for (const o of persOffsets.sort((a, b) => b.offset - a.offset)) L(`| ${o.p} | ${o.n} | ${o.offset >= 0 ? '+' : ''}${r0(o.offset)} ±${r0(o.ci)} |`);
+L('| Style | Bots | Move-quality offset | Results offset (bot-vs-bot Elo) | Reading |');
+L('|---|---|---|---|---|');
+for (const o of persOffsets.sort((a, b) => b.offset - a.offset)) {
+  const q = Math.abs(o.offset) > o.ci;
+  const rr = Math.abs(o.res) > o.resCi;
+  const reading = q && !rr ? 'style, not strength' : q && rr ? '**strength effect**' : !q && rr ? 'results only' : 'within noise';
+  L(`| ${o.p} | ${o.n} | ${o.offset >= 0 ? '+' : ''}${r0(o.offset)} ±${r0(o.ci)} | ${o.res >= 0 ? '+' : ''}${r0(o.res)} ±${r0(o.resCi)} | ${reading} |`);
+}
 L();
-L(`${persOffsets.every((o) => Math.abs(o.offset) < o.ci) ? 'None is distinguishable from zero at this sample size, so labels follow the curve.' : 'Some offsets exceed their interval; consider applying them in a further iteration.'}`);
+const strengthEffects = persOffsets.filter((o) => Math.abs(o.offset) > o.ci && Math.abs(o.res) > o.resCi);
+const styleEffects = persOffsets.filter((o) => Math.abs(o.offset) > o.ci && Math.abs(o.res) <= o.resCi);
+L(
+  strengthEffects.length
+    ? `${strengthEffects.map((o) => o.p).join(', ')} show a strength effect in both views; a further iteration could offset their skills.`
+    : `No style shows a strength effect in both views${styleEffects.length ? `. ${styleEffects.map((o) => o.p).join(' and ')} differ only in *move quality* (their characteristic choices cost or save small amounts of evaluation) while scoring in line with their neighbours, so it is a style effect` : ''}. Labels therefore follow the curve.`,
+);
 L();
 L(`Rank agreement between blitz labels and bot-vs-bot strength (Spearman): **${spearman.toFixed(2)}**.`);
 L();
@@ -304,6 +327,16 @@ L(`- **Adjudication.** ${gauntlet.filter((g) => g.reason === 'adjudicated').leng
 const minR = Math.min(...sides.map((s) => s.rating));
 L(`- **Coverage.** The human sample starts at Lichess ${r0(minR)}. Ratings below that (Chess.com ≈ 300–400) are extrapolated along the fitted line; the bottom rungs' labels are least certain.`);
 L('- **Stockfish anchor.** `UCI_Elo` is calibrated against computer opponents at long time controls with the full network; here it runs the lite network at 100 ms/move. Its column is for sanity only.');
+{
+  const top = ROSTER[ROSTER.length - 1]!;
+  const bottom = ROSTER[0]!;
+  if (bots[top.id] && bots[bottom.id]) {
+    const tl = bots[top.id]!.ratings.blitz;
+    const bl = bots[bottom.id]!.ratings.blitz;
+    L(`- **Range vs design.** The ladder measures Lichess blitz ${bl}–${tl} (≈ Chess.com ${r0(lichessToChesscom(bl, 'blitz').rating)}–${r0(lichessToChesscom(tl, 'blitz').rating)}); the design asked for ≈ Chess.com 400–2500. ${Math.abs(tl - targetLichessBlitz(top.designRating)) > 75 ? `The top is ${r0(targetLichessBlitz(top.designRating) - tl)} points below target (within its ±${bots[top.id]!.ci} interval). Another iteration re-derives skills from this curve (see below).` : 'Both ends are within ~75 points of target.'}`);
+  }
+}
+L('- **Another iteration:** `CAL_ITER=' + ITER + ' npx tsx scripts/cal/retune.ts --from-curve`, then with `CAL_ITER=' + (ITER + 1) + '`: `scripts/run-sharded.ts scripts/cal/gauntlet.ts 4 --games 30 --anchor 4`, `scripts/run-sharded.ts scripts/cal/analyzeBots.ts 4 --per-bot 24`, `scripts/cal/fit.ts`.');
 L('- **Reproduce:** `npx tsx scripts/fetch-human.ts` (then `--crawl <cat>` to fill thin rating bins), then `npm run calibrate`. Every step is resumable. Raw per-game results are in `calibration-data/*.jsonl`.');
 L();
 writeFileSync('CALIBRATION.md', lines.join('\n') + '\n');

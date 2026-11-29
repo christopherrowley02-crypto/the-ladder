@@ -11,9 +11,20 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { ROSTER } from '../../src/bots/roster';
 import { gameFeature, qualityRating, type QualityModel } from '../../src/profile/qualityModel';
-import { DATA, iterFile, loadSkills, targetLichessBlitz } from './common';
+import { DATA, ITER, iterFile, loadSkills, targetLichessBlitz } from './common';
 import { sidesOf } from './compact';
 
+// --from-curve: set skills straight from this iteration's fitted blitz curve (no per-bot
+// residuals), which is what iteration 3 did. Otherwise: per-bot quality re-tune (iteration 2).
+if (process.argv.includes('--from-curve')) {
+  const c = JSON.parse(readFileSync(`${DATA}/curve-it${ITER}.json`, 'utf8')) as { blitz: { q0: number; q1: number } };
+  const out: Record<string, number> = {};
+  for (const b of ROSTER) out[b.id] = Math.round(Math.max(0, Math.min(1, (targetLichessBlitz(b.designRating) - c.blitz.q0) / c.blitz.q1)) * 1000) / 1000;
+  writeFileSync(`${DATA}/skills.json`, JSON.stringify(out, null, 2) + '\n');
+  writeFileSync(`${DATA}/retune.md`, `# Skill re-tune (from iteration ${ITER} curve)\n\nQ(s) = ${Math.round(c.blitz.q0)} + ${Math.round(c.blitz.q1)}·s; skill = (target − q0) / q1.\n\n${ROSTER.map((b) => `- ${b.name}: ${out[b.id]}`).join('\n')}\n`);
+  console.log(out);
+  process.exit(0);
+}
 const qm = JSON.parse(readFileSync('src/data/qualityModel.json', 'utf8')) as QualityModel;
 const skills = loadSkills();
 const feats = new Map<string, number[]>();
