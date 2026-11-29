@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { BOARD_THEMES, DEFAULT_SETTINGS, useSettings, type Settings } from '../settings';
+import { BOARD_THEMES, DEFAULT_SETTINGS, LOOKS, useSettings, type Settings } from '../settings';
 import { Board, PIECE_SET_NAMES } from '../components/Board';
 import { exportAllPgn, exportBackup, gamesSinceBackup, importBackup } from '../../db/backup';
 import { downloadText } from '../download';
@@ -96,7 +96,23 @@ export function SettingsScreen() {
             </button>
           </div>
         </div>
-        <Choice label="Theme" value={settings.theme} options={[['dark', 'Dark'], ['light', 'Light'], ['system', 'System']]} onChange={set('theme')} />
+        <div className="setting">
+          <div className="toggle-label">Style</div>
+          <div className="look-grid">
+            {LOOKS.map((l) => (
+              <button key={l.id} className={`look-card${settings.look === l.id ? ' selected' : ''}`} onClick={() => update({ look: l.id })} aria-pressed={settings.look === l.id}>
+                <span className={`look-swatch look-${l.id}`} aria-hidden />
+                <span className="look-name">{l.name}</span>
+                <span className="muted small">{l.blurb}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+        {settings.look !== 'neon' ? (
+          <Choice label="Light or dark" value={settings.theme} options={[['dark', 'Dark'], ['light', 'Light'], ['system', 'System']]} onChange={set('theme')} />
+        ) : (
+          <p className="muted small">Neon is always dark.</p>
+        )}
         <div className="setting">
           <div className="toggle-label">Board</div>
           <div className="chips">

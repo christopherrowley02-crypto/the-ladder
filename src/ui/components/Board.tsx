@@ -167,7 +167,7 @@ export function Board(props: BoardProps) {
   const promoColor = props.userColor ?? 'w';
 
   return (
-    <div className="board-wrap" style={{ borderColor: theme.frame, background: theme.frame }}>
+    <div className={`board-wrap board-${theme.id}`} style={{ borderColor: theme.frame, background: theme.frame }}>
       <Chessboard
         options={{
           id: 'main-board',

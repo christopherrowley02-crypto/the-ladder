@@ -17,6 +17,8 @@ export interface Settings {
   lastTcId: string;
   lastColor: 'w' | 'b' | 'random';
   theme: 'dark' | 'light' | 'system';
+  /** Visual style: classic (plain), cozy (warm farmhouse pixel art) or neon (rainy night city). */
+  look: Look;
   /** Chosen character (null until picked on first launch). */
   avatarId: string | null;
 }
@@ -37,8 +39,17 @@ export const DEFAULT_SETTINGS: Settings = {
   lastTcId: '5+3',
   lastColor: 'random',
   theme: 'dark',
+  look: 'cozy',
   avatarId: null,
 };
+
+export type Look = 'classic' | 'cozy' | 'neon';
+
+export const LOOKS: Array<{ id: Look; name: string; blurb: string }> = [
+  { id: 'cozy', name: 'Cozy', blurb: 'Warm farmhouse pixel art. Follows the time of day.' },
+  { id: 'neon', name: 'Neon', blurb: 'Rainy night city, glowing signs, scanlines.' },
+  { id: 'classic', name: 'Classic', blurb: 'Plain and simple.' },
+];
 
 export interface SettingsCtx {
   settings: Settings;
@@ -54,12 +65,16 @@ export interface BoardTheme {
   light: string;
   dark: string;
   /** Pixel texture laid over the squares. */
-  pattern: 'dither' | 'grass' | 'speckle' | 'scan' | 'dots' | 'none';
+  pattern: 'dither' | 'grass' | 'speckle' | 'scan' | 'dots' | 'planks' | 'grid' | 'none';
   /** Frame colour around the board. */
   frame: string;
 }
 
 export const BOARD_THEMES: BoardTheme[] = [
+  { id: 'farm', name: 'Farmhouse', light: '#e9c890', dark: '#b07a45', pattern: 'planks', frame: '#6b3f1f' },
+  { id: 'harvest', name: 'Harvest', light: '#f4dfa8', dark: '#c9873f', pattern: 'speckle', frame: '#7a4a1f' },
+  { id: 'twilight', name: 'Twilight', light: '#d9c3e8', dark: '#7f5fa6', pattern: 'dither', frame: '#4a3366' },
+  { id: 'neon', name: 'Neon grid', light: '#3d2b6b', dark: '#211640', pattern: 'grid', frame: '#ff3ea5' },
   { id: 'slate', name: 'Slate', light: '#c9d1d9', dark: '#5d7186', pattern: 'none', frame: '#3b4a5c' },
   { id: 'wood', name: 'Wood', light: '#f0d9b5', dark: '#b58863', pattern: 'speckle', frame: '#6b4a2e' },
   { id: 'green', name: 'Tournament', light: '#eeeed2', dark: '#769656', pattern: 'none', frame: '#4c6b3a' },

@@ -29,7 +29,7 @@ export default defineConfig({
       workbox: {
         // Precache the app shell, the engine (JS + 1.8 MB WASM) and the openings chunk so
         // everything works offline after the first load.
-        globPatterns: ['**/*.{js,css,html,svg,png,wasm,txt,webmanifest}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,wasm,txt,webmanifest,woff2}'],
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
         navigateFallback: 'index.html',
       },

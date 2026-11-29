@@ -14,18 +14,19 @@ import { MirrorScreen } from './screens/MirrorScreen';
 import { Portrait } from './pixel/Portrait';
 import { getAvatar } from './pixel/avatars';
 import './registerHooks';
+import { PixelIcon } from './pixel/icons';
 
 const AnalysisScreen = lazy(() => import('./screens/AnalysisScreen'));
 const ProfileScreen = lazy(() => import('./screens/ProfileScreen'));
 const PlacementScreen = lazy(() => import('./screens/PlacementScreen'));
 
 const NAV = [
-  { path: '', label: 'Ladder', icon: '▲' },
-  { path: 'play', label: 'Play', icon: '♟' },
-  { path: 'profile', label: 'You', icon: '◉' },
-  { path: 'history', label: 'Games', icon: '≡' },
-  { path: 'settings', label: 'Settings', icon: '⚙' },
-];
+  { path: '', label: 'Ladder', icon: 'ladder' },
+  { path: 'play', label: 'Play', icon: 'play' },
+  { path: 'profile', label: 'You', icon: 'you' },
+  { path: 'history', label: 'Games', icon: 'games' },
+  { path: 'settings', label: 'Settings', icon: 'settings' },
+] as const;
 
 export function App() {
   const route = useRoute();
@@ -55,15 +56,17 @@ export function App() {
 
   useEffect(() => {
     const apply = () => {
-      const dark = settings.theme === 'dark' || (settings.theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      const dark = settings.look === 'neon' || settings.theme === 'dark' || (settings.theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
       document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#111418' : '#f4f6f9');
+      document.documentElement.dataset.look = settings.look;
+      const bar = settings.look === 'neon' ? '#0d0816' : settings.look === 'cozy' ? (dark ? '#1f1a24' : '#e9d6ad') : dark ? '#111418' : '#f4f6f9';
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bar);
     };
     apply();
     const mq = window.matchMedia('(prefers-color-scheme: dark)');
     mq.addEventListener('change', apply);
     return () => mq.removeEventListener('change', apply);
-  }, [settings.theme]);
+  }, [settings.theme, settings.look]);
 
   const top = route.path[0] ?? '';
   let screen: React.ReactNode;
@@ -117,7 +120,7 @@ export function App() {
         <header className="topbar">
           <button className="brand" onClick={() => navigate('/')}>
             <span className="brand-mark" aria-hidden>
-              ▲
+              <PixelIcon name="ladder" size={16} />
             </span>
             The Ladder
           </button>
@@ -144,7 +147,7 @@ export function App() {
           {NAV.map((n) => (
             <button key={n.path} className={`nav-btn${top === n.path ? ' active' : ''}`} onClick={() => navigate('/' + n.path)}>
               <span className="nav-icon" aria-hidden>
-                {n.icon}
+                <PixelIcon name={n.icon} size={22} />
               </span>
               <span className="nav-label">{n.label}</span>
             </button>

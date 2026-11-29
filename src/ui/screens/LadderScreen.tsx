@@ -7,7 +7,8 @@ import { navigate } from '../router';
 import { lichessToChesscom } from '../../profile/conversion';
 import { Banners } from '../components/Banners';
 import { Portrait } from '../pixel/Portrait';
-import { botPortrait } from '../pixel/avatars';
+import { botPortrait, getAvatar } from '../pixel/avatars';
+import { PixelScene } from '../pixel/Scene';
 import { useSettings } from '../settings';
 
 function greeting(name: string): string {
@@ -33,6 +34,11 @@ export function LadderScreen() {
     <div className="screen narrow">
       <Banners />
       <div className="ladder-hero card">
+        {settings.look !== 'classic' && (
+          <div className="hero-scene">
+            <PixelScene kind={settings.look === 'neon' ? 'city' : 'valley'} you={getAvatar(settings.avatarId).portrait} opponent={botPortrait(current)} />
+          </div>
+        )}
         <div className="hero-row">
           <Portrait spec={botPortrait(current)} size={64} />
           <div>

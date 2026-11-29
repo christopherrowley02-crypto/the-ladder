@@ -3,7 +3,8 @@ import { AVATARS, getAvatar } from '../pixel/avatars';
 import { Portrait } from '../pixel/Portrait';
 import { PixelSprite } from '../pixel/sprite';
 import { PIECE_SPRITES, piecePalette } from '../pixel/art';
-import { boardTheme, SettingsContext, useSettings, type SettingsCtx } from '../settings';
+import { boardTheme, LOOKS, SettingsContext, useSettings, type SettingsCtx } from '../settings';
+import { PixelScene } from '../pixel/Scene';
 import { Board } from '../components/Board';
 import { navigate } from '../router';
 
@@ -20,12 +21,24 @@ export function AvatarScreen({ welcome }: { welcome?: boolean }) {
   };
   return (
     <div className="screen narrow avatar-screen">
+      {settings.look !== 'classic' && (
+        <div className="card scene-card">
+          <PixelScene kind={settings.look === 'neon' ? 'city' : 'valley'} you={a.portrait} seed={`welcome-${a.id}`} />
+        </div>
+      )}
       {welcome ? (
         <div className="welcome">
           <h1>Welcome to The Ladder</h1>
           <p>
             Twenty-six opponents, from first steps to master. Climb at your own pace — every game gets an honest, friendly review, and you'll see how your play grows.
           </p>
+          <div className="chips look-chips" role="group" aria-label="Style">
+            {LOOKS.map((l) => (
+              <button key={l.id} className={`chip${settings.look === l.id ? ' selected' : ''}`} onClick={() => update({ look: l.id })}>
+                {l.name}
+              </button>
+            ))}
+          </div>
           <p className="muted">First, who's climbing?</p>
         </div>
       ) : (
@@ -39,7 +52,7 @@ export function AvatarScreen({ welcome }: { welcome?: boolean }) {
           </button>
         ))}
       </div>
-      <section className="card avatar-preview" style={{ borderColor: a.pieceHue }}>
+      <section className="card avatar-preview" style={settings.look === 'cozy' ? undefined : { borderColor: a.pieceHue }}>
         <div className="avatar-preview-head">
           <Portrait spec={a.portrait} size={88} ring={a.pieceHue} />
           <div>
@@ -62,7 +75,7 @@ export function AvatarScreen({ welcome }: { welcome?: boolean }) {
           <span className="toggle-label">What should we call you?</span>
           <input className="search" value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" maxLength={24} />
         </label>
-        <button className="btn primary block" onClick={choose} style={{ background: a.pieceHue, borderColor: a.pieceHue }}>
+        <button className="btn primary block" onClick={choose} style={settings.look === 'cozy' ? undefined : { background: a.pieceHue, borderColor: a.pieceHue }}>
           {welcome ? `Start climbing as ${a.name}` : `Play as ${a.name}`}
         </button>
       </section>
