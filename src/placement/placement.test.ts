@@ -59,3 +59,20 @@ describe('placement plan', () => {
     expect(r).toBeGreaterThan(5);
   });
 });
+
+describe('base rating', () => {
+  const est = (cat: 'bullet' | 'blitz' | 'rapid', mostLikely: number, se: number) => ({ cat, current: { cat, mostLikely, se } }) as never;
+  it('blends categories by certainty', async () => {
+    const { baseRating } = await import('./placement');
+    const r = baseRating({ bullet: est('bullet', 1400, 200), blitz: est('blitz', 1600, 80), rapid: { cat: 'rapid', current: null } as never });
+    expect(r!.mostLikely).toBeGreaterThan(1550);
+    expect(r!.mostLikely).toBeLessThan(1600);
+    expect(r!.low).toBeLessThan(r!.mostLikely);
+    expect(r!.cats).toEqual(['bullet', 'blitz']);
+  });
+  it('is null with no estimates', async () => {
+    const { baseRating } = await import('./placement');
+    const none = { cat: 'blitz', current: null } as never;
+    expect(baseRating({ bullet: none, blitz: none, rapid: none })).toBeNull();
+  });
+});
