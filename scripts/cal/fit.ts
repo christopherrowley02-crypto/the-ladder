@@ -336,7 +336,9 @@ L('- **Stockfish anchor.** `UCI_Elo` is calibrated against computer opponents at
     const ccTop = r0(lichessToChesscom(tl, 'blitz').rating);
     const ccBot = r0(lichessToChesscom(bl, 'blitz').rating);
     const off = (cc: number, design: number) => (Math.abs(cc - design) <= 75 ? `within ~75 points of its target (${design})` : `${Math.abs(cc - design)} points ${cc < design ? 'below' : 'above'} its target (${design})`);
-    L(`- **Range vs design.** The ladder measures Lichess blitz ${bl}–${tl} (≈ Chess.com ${ccBot}–${ccTop}); the design asked for ≈ Chess.com ${bottom.designRating}–${top.designRating}. The bottom rung is ${off(ccBot, bottom.designRating)}; the top rung is ${off(ccTop, top.designRating)}.${Math.abs(ccTop - top.designRating) > 75 || Math.abs(ccBot - bottom.designRating) > 75 ? ' Another iteration re-derives skills from this curve (see below).' : ''}`);
+    const gapL = (id: string, design: number) => Math.abs(bots[id]!.ratings.blitz - targetLichessBlitz(design));
+    const inCi = (id: string, design: number) => gapL(id, design) <= bots[id]!.ci;
+    L(`- **Range vs design.** The ladder measures Lichess blitz ${bl}–${tl} (≈ Chess.com ${ccBot}–${ccTop}); the design asked for ≈ Chess.com ${bottom.designRating}–${top.designRating}. The bottom rung is ${off(ccBot, bottom.designRating)} (${r0(gapL(bottom.id, bottom.designRating))} Lichess points, against its ±${bots[bottom.id]!.ci} label uncertainty); the top rung is ${off(ccTop, top.designRating)} (${r0(gapL(top.id, top.designRating))} Lichess points, ±${bots[top.id]!.ci}). The Chess.com table stretches gaps at the low end.${inCi(bottom.id, bottom.designRating) && inCi(top.id, top.designRating) ? ' Both ends are within their own label uncertainty, so a further iteration would chase noise.' : ' Another iteration re-derives skills from this curve (see below).'}`);
   }
 }
 L('- **Another iteration:** `CAL_ITER=' + ITER + ' npx tsx scripts/cal/retune.ts --from-curve`, then with `CAL_ITER=' + (ITER + 1) + '`: `scripts/run-sharded.ts scripts/cal/gauntlet.ts 4 --games 30 --anchor 4`, `scripts/run-sharded.ts scripts/cal/analyzeBots.ts 4 --per-bot 24`, `scripts/cal/fit.ts`.');

@@ -1,266 +1,266 @@
 {
-  "generatedAt": "2026-11-29T03:32:15.512Z",
+  "generatedAt": "2026-11-29T05:03:33.488Z",
   "scale": "lichess",
   "method": "human-quality curve; BT cross-check",
   "bots": {
     "pip": {
-      "skill": 0.112,
+      "skill": 0.146,
       "ratings": {
-        "bullet": 1180,
-        "blitz": 857,
-        "rapid": 1038
+        "bullet": 1480,
+        "blitz": 1097,
+        "rapid": 1217
       },
-      "ci": 236,
+      "ci": 229,
       "games": 45
     },
     "bumble": {
-      "skill": 0.123,
+      "skill": 0.156,
       "ratings": {
-        "bullet": 1247,
-        "blitz": 911,
-        "rapid": 1079
+        "bullet": 1539,
+        "blitz": 1144,
+        "rapid": 1252
       },
-      "ci": 231,
+      "ci": 224,
       "games": 75
     },
     "dot": {
-      "skill": 0.135,
+      "skill": 0.166,
       "ratings": {
-        "bullet": 1319,
-        "blitz": 969,
-        "rapid": 1124
+        "bullet": 1597,
+        "blitz": 1190,
+        "rapid": 1288
       },
-      "ci": 226,
+      "ci": 220,
       "games": 94
     },
     "scamp": {
-      "skill": 0.146,
+      "skill": 0.176,
       "ratings": {
-        "bullet": 1386,
-        "blitz": 1023,
-        "rapid": 1165
+        "bullet": 1656,
+        "blitz": 1237,
+        "rapid": 1324
       },
-      "ci": 221,
+      "ci": 216,
       "games": 94
     },
     "clatter": {
-      "skill": 0.157,
+      "skill": 0.185,
       "ratings": {
-        "bullet": 1452,
-        "blitz": 1076,
-        "rapid": 1205
+        "bullet": 1709,
+        "blitz": 1279,
+        "rapid": 1356
       },
-      "ci": 217,
+      "ci": 212,
       "games": 94
     },
     "mira": {
-      "skill": 0.168,
+      "skill": 0.194,
       "ratings": {
-        "bullet": 1518,
-        "blitz": 1130,
-        "rapid": 1246
+        "bullet": 1761,
+        "blitz": 1321,
+        "rapid": 1388
       },
-      "ci": 213,
+      "ci": 208,
       "games": 98
     },
     "hobb": {
-      "skill": 0.179,
+      "skill": 0.204,
       "ratings": {
-        "bullet": 1585,
-        "blitz": 1183,
-        "rapid": 1287
+        "bullet": 1820,
+        "blitz": 1367,
+        "rapid": 1423
       },
-      "ci": 209,
+      "ci": 205,
       "games": 98
     },
     "juno": {
-      "skill": 0.19,
+      "skill": 0.214,
       "ratings": {
-        "bullet": 1651,
-        "blitz": 1237,
-        "rapid": 1328
+        "bullet": 1878,
+        "blitz": 1414,
+        "rapid": 1459
       },
-      "ci": 206,
+      "ci": 202,
       "games": 98
     },
     "tock": {
-      "skill": 0.201,
+      "skill": 0.223,
       "ratings": {
-        "bullet": 1718,
-        "blitz": 1290,
-        "rapid": 1369
+        "bullet": 1931,
+        "blitz": 1456,
+        "rapid": 1491
       },
-      "ci": 203,
+      "ci": 199,
       "games": 98
     },
     "galloway": {
-      "skill": 0.212,
+      "skill": 0.233,
       "ratings": {
-        "bullet": 1784,
-        "blitz": 1344,
-        "rapid": 1410
+        "bullet": 1990,
+        "blitz": 1502,
+        "rapid": 1527
       },
-      "ci": 200,
+      "ci": 197,
       "games": 98
     },
     "wren": {
-      "skill": 0.223,
+      "skill": 0.242,
       "ratings": {
-        "bullet": 1851,
-        "blitz": 1398,
-        "rapid": 1450
-      },
-      "ci": 197,
-      "games": 102
-    },
-    "pell": {
-      "skill": 0.234,
-      "ratings": {
-        "bullet": 1917,
-        "blitz": 1451,
-        "rapid": 1491
+        "bullet": 2042,
+        "blitz": 1544,
+        "rapid": 1559
       },
       "ci": 195,
       "games": 102
     },
-    "quill": {
-      "skill": 0.247,
+    "pell": {
+      "skill": 0.252,
       "ratings": {
-        "bullet": 1996,
-        "blitz": 1515,
-        "rapid": 1539
+        "bullet": 2101,
+        "blitz": 1591,
+        "rapid": 1594
       },
       "ci": 193,
       "games": 102
     },
-    "marlo": {
-      "skill": 0.26,
+    "quill": {
+      "skill": 0.263,
       "ratings": {
-        "bullet": 2074,
-        "blitz": 1578,
-        "rapid": 1588
+        "bullet": 2165,
+        "blitz": 1642,
+        "rapid": 1634
       },
       "ci": 191,
+      "games": 102
+    },
+    "marlo": {
+      "skill": 0.274,
+      "ratings": {
+        "bullet": 2230,
+        "blitz": 1693,
+        "rapid": 1673
+      },
+      "ci": 190,
       "games": 98
     },
     "abbess": {
-      "skill": 0.273,
+      "skill": 0.286,
       "ratings": {
-        "bullet": 2153,
-        "blitz": 1641,
-        "rapid": 1636
+        "bullet": 2300,
+        "blitz": 1749,
+        "rapid": 1716
       },
-      "ci": 190,
+      "ci": 189,
       "games": 102
     },
     "fenn": {
-      "skill": 0.287,
+      "skill": 0.298,
       "ratings": {
-        "bullet": 2238,
-        "blitz": 1709,
-        "rapid": 1688
+        "bullet": 2370,
+        "blitz": 1805,
+        "rapid": 1758
       },
-      "ci": 190,
+      "ci": 189,
       "games": 98
     },
     "ozzie": {
-      "skill": 0.3,
+      "skill": 0.309,
       "ratings": {
-        "bullet": 2316,
-        "blitz": 1773,
-        "rapid": 1736
+        "bullet": 2435,
+        "blitz": 1857,
+        "rapid": 1797
       },
-      "ci": 190,
+      "ci": 189,
       "games": 98
     },
     "riva": {
-      "skill": 0.313,
+      "skill": 0.32,
       "ratings": {
-        "bullet": 2395,
-        "blitz": 1836,
-        "rapid": 1784
+        "bullet": 2499,
+        "blitz": 1908,
+        "rapid": 1837
       },
       "ci": 190,
       "games": 102
     },
     "bram": {
-      "skill": 0.326,
+      "skill": 0.331,
       "ratings": {
-        "bullet": 2473,
-        "blitz": 1899,
-        "rapid": 1833
+        "bullet": 2564,
+        "blitz": 1959,
+        "rapid": 1876
       },
-      "ci": 192,
+      "ci": 191,
       "games": 102
     },
     "castellan": {
-      "skill": 0.339,
+      "skill": 0.343,
       "ratings": {
-        "bullet": 2552,
-        "blitz": 1963,
-        "rapid": 1881
+        "bullet": 2634,
+        "blitz": 2015,
+        "rapid": 1919
       },
       "ci": 193,
       "games": 98
     },
     "selene": {
-      "skill": 0.352,
+      "skill": 0.354,
       "ratings": {
-        "bullet": 2630,
-        "blitz": 2026,
-        "rapid": 1929
+        "bullet": 2698,
+        "blitz": 2066,
+        "rapid": 1958
       },
-      "ci": 195,
+      "ci": 196,
       "games": 98
     },
     "kestrel": {
-      "skill": 0.37,
+      "skill": 0.369,
       "ratings": {
-        "bullet": 2739,
-        "blitz": 2114,
-        "rapid": 1996
+        "bullet": 2786,
+        "blitz": 2136,
+        "rapid": 2011
       },
       "ci": 199,
       "games": 102
     },
     "dowager": {
-      "skill": 0.387,
+      "skill": 0.384,
       "ratings": {
-        "bullet": 2842,
-        "blitz": 2197,
-        "rapid": 2059
+        "bullet": 2874,
+        "blitz": 2206,
+        "rapid": 2065
       },
       "ci": 204,
       "games": 98
     },
     "vex": {
-      "skill": 0.404,
+      "skill": 0.398,
       "ratings": {
-        "bullet": 2945,
-        "blitz": 2279,
-        "rapid": 2122
+        "bullet": 2956,
+        "blitz": 2271,
+        "rapid": 2115
       },
       "ci": 209,
       "games": 102
     },
     "halden": {
-      "skill": 0.421,
+      "skill": 0.413,
       "ratings": {
-        "bullet": 3047,
-        "blitz": 2362,
-        "rapid": 2185
+        "bullet": 3044,
+        "blitz": 2341,
+        "rapid": 2168
       },
       "ci": 215,
       "games": 87
     },
     "monarch": {
-      "skill": 0.439,
+      "skill": 0.429,
       "ratings": {
-        "bullet": 3156,
-        "blitz": 2450,
-        "rapid": 2252
+        "bullet": 3138,
+        "blitz": 2416,
+        "rapid": 2225
       },
-      "ci": 221,
+      "ci": 222,
       "games": 53
     }
   }
