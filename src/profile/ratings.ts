@@ -18,7 +18,7 @@ export function opponentFor(botId: string, cat: RatedCategory): { rating: number
 
 /** Games that count for rating: timed, finished, vs a ladder bot (not full-strength Stockfish). */
 export function isRatedGame(g: GameRecord): g is GameRecord & { category: RatedCategory; botId: string } {
-  return g.category !== 'untimed' && !!g.botId && g.botId !== 'stockfish' && g.result !== '*' && g.mode !== 'engine';
+  return g.category !== 'untimed' && !!g.botId && g.botId !== 'stockfish' && g.botId !== 'mirror' && g.result !== '*' && g.mode !== 'engine' && g.mode !== 'mirror';
 }
 
 export interface RatingPoint {

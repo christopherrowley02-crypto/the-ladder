@@ -17,6 +17,8 @@ export interface StartOptions {
   rungIndex?: number;
   playerName: string;
   sound: boolean;
+  /** Rating of the mirror bot (Play vs Yourself), so a reloaded game can be resumed. */
+  mirrorRating?: number;
 }
 
 type EndHook = (record: GameRecord) => Promise<void> | void;

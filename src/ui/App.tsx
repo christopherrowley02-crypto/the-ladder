@@ -10,6 +10,7 @@ import { LadderScreen } from './screens/LadderScreen';
 import { BotScreen } from './screens/BotScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
 import { AvatarScreen } from './screens/AvatarScreen';
+import { MirrorScreen } from './screens/MirrorScreen';
 import { Portrait } from './pixel/Portrait';
 import { getAvatar } from './pixel/avatars';
 import './registerHooks';
@@ -91,6 +92,9 @@ export function App() {
       break;
     case 'avatar':
       screen = <AvatarScreen />;
+      break;
+    case 'mirror':
+      screen = <MirrorScreen />;
       break;
     case 'bot':
       screen = <BotScreen id={route.path[1] ?? ''} />;

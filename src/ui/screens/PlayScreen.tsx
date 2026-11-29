@@ -48,6 +48,16 @@ function Setup({ query }: { query: URLSearchParams }) {
   return (
     <div className="screen narrow">
       <Banners />
+      <div className="mode-cards">
+        <button className="mode-card" onClick={() => navigate('/mirror')}>
+          <span className="mode-title">Play vs Yourself</span>
+          <span className="muted small">A bot built from your own games — at any rating.</span>
+        </button>
+        <button className="mode-card" onClick={() => navigate('/placement')}>
+          <span className="mode-title">Placement test</span>
+          <span className="muted small">20 games that measure each of your skills.</span>
+        </button>
+      </div>
       <h1>Free game</h1>
       <p className="muted small">Free games never change your ladder position but do count toward your profile and rating estimate. Bots unlock as you climb.</p>
       <section className="card">

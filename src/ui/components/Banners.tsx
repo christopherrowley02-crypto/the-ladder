@@ -4,6 +4,19 @@ import { getSavedGame, clearSavedGame, resignSavedGame, resumeSavedGame } from '
 import { gamesSinceBackup } from '../../db/backup';
 import { useActiveSession } from '../activeGame';
 import { navigate } from '../router';
+import { db } from '../../db/db';
+import { buildMirrorProfile } from '../../bots/mirror';
+import { setMirror } from '../opponents';
+import type { GameAnalysis } from '../../analysis/analyzeGame';
+import type { SavedGame } from '../gameFlow';
+
+/** A mirror game needs its bot rebuilt from your games before it can resume. */
+async function prepare(saved: SavedGame): Promise<void> {
+  if (saved.options.opponentId !== 'mirror') return;
+  const [games, stored] = await Promise.all([db.games.toArray(), db.analyses.toArray()]);
+  const profile = buildMirrorProfile(games, new Map(stored.map((s) => [s.gameId, s.data as GameAnalysis])));
+  setMirror(profile, saved.options.mirrorRating ?? 1400, saved.opponentName);
+}
 
 /** Unfinished game after a reload, and the backup reminder (PLAN R14). */
 export function Banners() {
@@ -22,7 +35,8 @@ export function Banners() {
           <div className="btn-row">
             <button
               className="btn small primary"
-              onClick={() => {
+              onClick={async () => {
+                await prepare(saved);
                 resumeSavedGame(saved);
                 navigate('/play');
               }}
@@ -31,9 +45,11 @@ export function Banners() {
             </button>
             <button
               className="btn small"
-              onClick={() => {
-                if (saved.options.mode === 'ladder') resignSavedGame(saved);
-                else void clearSavedGame();
+              onClick={async () => {
+                if (saved.options.mode === 'ladder') {
+                  await prepare(saved);
+                  resignSavedGame(saved);
+                } else await clearSavedGame();
                 setTick((t) => t + 1);
               }}
             >

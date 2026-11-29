@@ -31,7 +31,7 @@ export type Termination =
 
 export type PlayerInfo = { kind: 'human'; name: string } | { kind: 'bot'; botId: string; name: string; rating: number };
 
-export type GameMode = 'ladder' | 'free' | 'engine';
+export type GameMode = 'ladder' | 'free' | 'engine' | 'mirror' | 'placement';
 
 export type AnalysisStatus = 'none' | 'queued' | 'running' | 'done' | 'error';
 

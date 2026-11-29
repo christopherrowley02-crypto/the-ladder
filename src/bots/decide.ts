@@ -5,12 +5,23 @@ import { computePhases } from '../analysis/phases';
 import type { Rng } from '../core/rng';
 import { bookMove } from './books';
 import { lightFeatures, moveFeatures, positionKey, type LightFeatures, type MoveFeatures } from './features';
-import { personality as getPersonality, type PersonalityId } from './personalities';
+import { personality as getPersonality, type Personality, type PersonalityId } from './personalities';
 import { strengthParams, type StrengthParams } from './params';
 import { applyGuards, blunder, drift, humanAppeal, makeCandidates, missTactic, pickErrorType, sample, type BiasContext, type Candidate } from './choose';
 import type { Complexity } from './thinkTime';
 
+/** Optional custom behaviour (used by the "Play vs Yourself" mirror bot). */
+export interface CustomBrain {
+  personality: Personality;
+  /** Opening book replacement; null = out of book. */
+  book?: (fen: string, color: 'w' | 'b', ply: number, rng: Rng) => string | null;
+  errorMix?: StrengthParams['errorMix'];
+}
+
+const personaOf = (brain: BotBrain): Personality => brain.custom?.personality ?? getPersonality(brain.personality);
+
 export interface BotBrain {
+  custom?: CustomBrain;
   personality: PersonalityId;
   skill: number;
 }
@@ -30,12 +41,14 @@ export interface Decision {
   complexity: Complexity;
   /** Engine eval of the position (mover POV, cp) when a search was run. */
   evalCp?: number;
+  phase?: 'opening' | 'middlegame' | 'endgame';
 }
 
 /** Phase-adjusted parameters: personality modifiers and time pressure. */
 export function effectiveParams(brain: BotBrain, phase: ReturnType<typeof computePhases>[number], clockMs: number | null, baseMs: number): StrengthParams {
   const p = { ...strengthParams(brain.skill) };
-  const pers = getPersonality(brain.personality);
+  const pers = personaOf(brain);
+  if (brain.custom?.errorMix) p.errorMix = brain.custom.errorMix;
   p.temperature *= pers.phaseTemp[phase] ?? 1;
   p.nodes = Math.round(p.nodes * (pers.phaseNodes[phase] ?? 1));
   p.errorRate *= pers.phaseErr[phase] ?? 1;
@@ -53,6 +66,23 @@ export function effectiveParams(brain: BotBrain, phase: ReturnType<typeof comput
  * obviousness guards → possible human error → personality-weighted sampling.
  */
 export async function decideMove(engine: EngineClient, brain: BotBrain, input: DecideInput, rng: Rng): Promise<Decision> {
+  const d = await decideInner(engine, brain, input, rng);
+  return { ...d, phase: phaseAt(input) };
+}
+
+/** Game phase of the position to move in (for time habits). */
+function phaseAt(input: DecideInput): NonNullable<Decision['phase']> {
+  const c = new Chess(input.startFen);
+  const fens: string[] = [];
+  for (const m of input.moves) {
+    fens.push(c.fen());
+    c.move({ from: m.slice(0, 2), to: m.slice(2, 4), promotion: m[4] });
+  }
+  fens.push(c.fen());
+  return computePhases(fens).at(-1) ?? 'middlegame';
+}
+
+async function decideInner(engine: EngineClient, brain: BotBrain, input: DecideInput, rng: Rng): Promise<Decision> {
   const chess = new Chess(input.startFen);
   const seen = new Set<string>([positionKey(chess.fen())]);
   const fensBefore: string[] = [];
@@ -68,11 +98,11 @@ export async function decideMove(engine: EngineClient, brain: BotBrain, input: D
   if (legal.length === 1) return { uci: legal[0]!.lan, reason: 'only move', complexity: 'forced' };
 
   const phase = computePhases([...fensBefore, fen]).at(-1) ?? 'middlegame';
-  const pers = getPersonality(brain.personality);
+  const pers = personaOf(brain);
   const p = effectiveParams(brain, phase, input.clockMs, input.baseMs);
 
   // 1. Opening book.
-  const book = bookMove(fen, brain.personality, color, ply, p.bookPlies, p.bookExit, rng);
+  const book = brain.custom ? (brain.custom.book?.(fen, color, ply, rng) ?? null) : bookMove(fen, brain.personality, color, ply, p.bookPlies, p.bookExit, rng);
   if (book) return { uci: book, reason: 'book', complexity: 'book' };
 
   // 2. Engine candidates.
