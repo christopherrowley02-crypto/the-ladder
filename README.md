@@ -8,6 +8,7 @@ A browser chess trainer:
 - Take a **20-game placement test** for a base rating and a **1–100 score for each skill** (opening, middlegame, endgame, calculation accuracy/depth/speed, blunder avoidance, clock management, converting wins, defence, opening knowledge, plus an opening-variety style dial). The scores keep updating from your last 40 games.
 - **Play vs Yourself:** a bot built from your own games (your openings, habits, weak phases, mistake mix and clock use), at any rating from 800 to 2600.
 - Pick a pixel-art character: each has its own piece colours and board. The bots have portraits and a word to say after each game.
+- Three styles: **Cozy** (warm farmhouse pixel art, a valley that follows your time of day), **Neon** (a rainy night city with glowing signs and scanlines) and **Classic**. All the art is generated in code: 24×24 shaded portraits that blink, little walking characters, scenes, icons, board textures and frames. There are no image files.
 - **Start over** at any time (Settings): erase everything and climb from zero, optionally keeping your character and preferences.
 
 It runs entirely in the browser, works offline after the first load (it's a PWA), and is built mobile-first.
