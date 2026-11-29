@@ -12,6 +12,7 @@ import { GameRow } from './HistoryScreen';
 import { lichessToChesscom } from '../../profile/conversion';
 import { userScore } from '../../game/types';
 import { getTimeControl } from '../../core/timeControl';
+import { QUALITY_MODEL } from '../../profile/qualityModel';
 
 export function BotScreen({ id }: { id: string }) {
   const bot = getBot(id);
@@ -59,16 +60,24 @@ export function BotScreen({ id }: { id: string }) {
         <div className="rating-grid">
           {(['bullet', 'blitz', 'rapid'] as const).map((cat) => {
             const r = botRating(bot, cat);
+            const range = QUALITY_MODEL.categories[cat]?.range;
+            const outside = r.measured && range && (r.rating < range[0] || r.rating > range[1]);
             return (
               <div key={cat} className="rating-cell">
                 <div className="muted small">{cat}</div>
-                <div className="rating-num">{r.measured ? Math.round(r.rating) : `~${bot.designRating}`}</div>
+                <div className="rating-num" title={outside ? 'Outside the rating range of the human sample for this time control — extrapolated' : undefined}>
+                  {r.measured ? Math.round(r.rating) : `~${bot.designRating}`}
+                  {outside ? '*' : ''}
+                </div>
                 <div className="muted small">{r.measured ? `≈ ${Math.round(lichessToChesscom(r.rating, cat).rating / 10) * 10} Chess.com` : 'design target'}</div>
               </div>
             );
           })}
         </div>
-        <p className="muted small">Ratings are Lichess-scale estimates from calibration; Chess.com figures are approximate conversions.</p>
+        <p className="muted small">
+          Lichess-scale estimates from calibration: the human rating whose move quality matches this bot's. Chess.com figures are approximate conversions. * = outside the human sample's
+          range, extrapolated.
+        </p>
         {games.length > 0 && (
           <p>
             Your record: <strong>{score}</strong> / {games.length} ({games.filter((g) => userScore(g) === 1).length}W {games.filter((g) => userScore(g) === 0.5).length}D{' '}

@@ -100,8 +100,10 @@ for (const b of ROSTER) {
 // ---------- 4. Labels from the human-anchored quality curve ----------
 // Per category, fit Q(s) = q0 + q1·s by weighted least squares over the bots' quality-
 // implied ratings (excluding values pinned at the model's clamps). A bot's label is the
-// curve at its skill plus half of its own residual (its personality's measured effect,
-// shrunk because per-bot estimates are noisy). Bot-vs-bot results (BT) are the cross-check.
+// curve at its skill. Per-bot and per-personality residuals were tested and are not
+// distinguishable from noise at this sample size (see the personality table), so they
+// only widen each label's uncertainty (between-bot scatter τ). BT is the cross-check.
+const RESIDUAL_WEIGHT = 0;
 const skills = loadSkills();
 interface Curve {
   q0: number;
@@ -109,6 +111,8 @@ interface Curve {
   cov: [[number, number], [number, number]];
   n: number;
   floor: number;
+  /** Between-bot scatter beyond sampling noise (rating points). */
+  tau: number;
 }
 const curves: Partial<Record<RatedCategory, Curve>> = {};
 for (const cat of CATS) {
@@ -131,7 +135,26 @@ for (const cat of CATS) {
     [varMean + ms * ms * varQ1, -ms * varQ1],
     [-ms * varQ1, varQ1],
   ];
-  curves[cat] = { q0, q1, cov, n: pts.length, floor: qm.categories[cat]?.floor ?? 50 };
+  const tau2 = pts.reduce((a, p) => a + (p.q.rating - (q0 + q1 * p.s)) ** 2 - p.q.se ** 2, 0) / pts.length;
+  curves[cat] = { q0, q1, cov, n: pts.length, floor: qm.categories[cat]?.floor ?? 50, tau: Math.sqrt(Math.max(0, tau2)) };
+}
+
+// Pooled personality offsets (blitz), to test whether styles shift move quality.
+const persOffsets: Array<{ p: string; n: number; offset: number; ci: number }> = [];
+if (curves.blitz) {
+  const c = curves.blitz;
+  const groups = new Map<string, Array<{ r: number; se: number }>>();
+  for (const b of ROSTER) {
+    const q = quality[b.id]?.blitz;
+    if (!q || q.rating <= 300 || q.rating >= 3100) continue;
+    const r = q.rating - (c.q0 + c.q1 * skills[b.id]!);
+    groups.set(b.personality, [...(groups.get(b.personality) ?? []), { r, se: q.se }]);
+  }
+  for (const [p, xs] of groups) {
+    const w = xs.map((x) => 1 / x.se ** 2);
+    const Wp = w.reduce((a, x) => a + x, 0);
+    persOffsets.push({ p, n: xs.length, offset: xs.reduce((a, x, i) => a + w[i]! * x.r, 0) / Wp, ci: 1.96 / Math.sqrt(Wp) });
+  }
 }
 
 // ---------- 5. Final bot ratings ----------
@@ -148,9 +171,9 @@ for (const b of ROSTER) {
     const q = quality[b.id]?.[cat];
     const usable = q && q.rating > 300 && q.rating < 3100;
     const resid = usable ? q.rating - onCurve : 0;
-    ratings[cat] = r0(onCurve + 0.5 * resid);
+    ratings[cat] = r0(onCurve + RESIDUAL_WEIGHT * resid);
     const varCurve = c.cov[0][0] + 2 * sk * c.cov[0][1] + sk * sk * c.cov[1][1];
-    const se = Math.sqrt(varCurve + (usable ? (0.5 * q.se) ** 2 : 0) + c.floor ** 2);
+    const se = Math.sqrt(varCurve + c.tau ** 2 + c.floor ** 2);
     if (cat === 'blitz') seBlitz = se;
   }
   labelSe[b.id] = seBlitz;
@@ -211,12 +234,20 @@ for (const r of reports[feature]!) {
 }
 L('## Label curves');
 L();
-L('| Category | Q(s) = q0 + q1·s | Bots used |');
-L('|---|---|---|');
+L('| Category | Q(s) = q0 + q1·s | Between-bot scatter τ | Bots used |');
+L('|---|---|---|---|');
 for (const cat of CATS) {
   const c = curves[cat];
-  L(c ? `| ${cat} | ${r0(c.q0)} + ${r0(c.q1)}·s | ${c.n} |` : `| ${cat} | — | not enough data |`);
+  L(c ? `| ${cat} | ${r0(c.q0)} + ${r0(c.q1)}·s | ±${r0(c.tau)} | ${c.n} |` : `| ${cat} | — | — | not enough data |`);
 }
+L();
+L('Personality offsets on the blitz curve (pooled over bots of that style, 95% interval):');
+L();
+L('| Style | Bots | Offset |');
+L('|---|---|---|');
+for (const o of persOffsets.sort((a, b) => b.offset - a.offset)) L(`| ${o.p} | ${o.n} | ${o.offset >= 0 ? '+' : ''}${r0(o.offset)} ±${r0(o.ci)} |`);
+L();
+L(`${persOffsets.every((o) => Math.abs(o.offset) < o.ci) ? 'None is distinguishable from zero at this sample size, so labels follow the curve.' : 'Some offsets exceed their interval; consider applying them in a further iteration.'}`);
 L();
 L(`Rank agreement between blitz labels and bot-vs-bot strength (Spearman): **${spearman.toFixed(2)}**.`);
 L();

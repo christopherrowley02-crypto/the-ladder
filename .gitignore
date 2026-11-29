@@ -6,4 +6,4 @@ public/engine/*.wasm
 calibration-data/raw
 *.log
 .DS_Store
-calibration-data/*.jsonl
+

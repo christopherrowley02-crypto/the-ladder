@@ -215,3 +215,16 @@ It's conservative by design. If Maia lands (M8), "uncommon" becomes "Maia gives 
 - **TypeScript 5.9** (strict) instead of the brand-new native TS 7.0. TS 7 is a new compiler; 5.9 is the safest with Vite 8 / Vitest 5 tooling. Nothing in the app needs TS 7 features.
 - **`tsx`** to run the Node scripts against the same `src/` modules.
 - **Playwright** (pre-installed Chromium) for driving the app headlessly in my own checks. Not part of `npm test`.
+
+---
+
+## 7. What changed during the build (and why)
+
+1. **Bot skill range compressed after measurement.** In calibration iteration 1 the bots spanned skill 0 → 1. Analysing their games like the human sample showed that from mid-ladder up, their move quality exceeded *any* human in the sample. Mid- and top-level bots were playing near-perfect moves with rare big blunders: the "strong engine that randomly throws" the spec warns against. Human-like quality from Lichess ~1000 to ~2400 corresponds to skill ≈ 0.12–0.41, so the ladder now lives there (see `CALIBRATION.md`).
+2. **Quality feature = accuracy in contested positions.** Moves played in already-decided positions inflate accuracy. Restricting to positions where the mover's win% is 10–90 raised the per-game correlation with rating (blitz 0.37 → 0.48) and cut the single-game error by ~30%.
+3. **Labels come from the human-anchored quality curve; bot-vs-bot results are the cross-check.** The original plan (R2) was to anchor bot-vs-bot Elo spacing to humans with a fitted scale. In practice the two disagree by a factor of ~2.5: bots separate from *each other* far less than their move quality says they differ in human terms. So labels follow the human scale, and the report shows both views.
+4. **R3 confirmed.** Within the human-like skill range, adjacent rungs are ~50 human-scale points apart by quality but only ~20 Elo apart bot-vs-bot. That isn't separable with 30 games per pair. Tiers are. Your own results against the bots (Glicko-2) are the real test, and they feed the rating estimate.
+5. **Per-bot personality corrections were dropped.** Pooled personality offsets on move quality were within noise. "Correcting" each bot by its own residual made the ladder non-monotone (iteration 2), so skills now rise strictly up the ladder (iteration 3).
+6. **Stockfish `UCI_Elo` anchor:** as feared in R2, it isn't usable at 100 ms/move with the lite network. The bots from rung ~11 up beat every level. It's kept as a sanity column only.
+7. **Maia (M8):** feasible with Maia-3 5M (see `MAIA.md`). Integration is paused, because the ONNX export needs permission to run the Maia-3 project's Python code in this environment.
+8. **Analysis budget:** fixed 150k nodes per position with MultiPV 2. Measured at 0.20 s/position in headless Chromium under full CPU load.
