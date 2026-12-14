@@ -13,6 +13,8 @@ A browser chess trainer:
 
 It runs entirely in the browser, works offline after the first load (it's a PWA), and is built mobile-first.
 
+**Play it:** https://christopherrowley02-crypto.github.io/the-ladder/ — on a phone, add it to your home screen (Safari: Share → Add to Home Screen; Chrome: menu → Install app). Every push to `main` redeploys it via `.github/workflows/pages.yml`.
+
 ```bash
 npm install          # also copies the Stockfish WASM build into public/engine
 npm run dev          # http://localhost:5173
