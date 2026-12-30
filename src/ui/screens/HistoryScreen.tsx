@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/db';
 import { navigate } from '../router';
@@ -102,7 +102,10 @@ export function HistoryScreen({ query }: { query: URLSearchParams }) {
   );
 }
 
-export function GameRow({ g, a }: { g: GameRecord; a?: GameAnalysis | undefined }) {
+/** One shared formatter: creating one per row is surprisingly slow on phones. */
+const dateFormat = new Intl.DateTimeFormat();
+
+export const GameRow = memo(function GameRow({ g, a }: { g: GameRecord; a?: GameAnalysis | undefined }) {
   const s = userScore(g);
   const opp = g.userColor === 'w' ? g.black : g.white;
   const acc = a?.accuracy[g.userColor];
@@ -115,11 +118,11 @@ export function GameRow({ g, a }: { g: GameRecord; a?: GameAnalysis | undefined 
           {opp.kind === 'bot' && <span className="muted"> ({Math.round(opp.rating)})</span>}
         </span>
         <span className="muted small">
-          {new Date(g.createdAt).toLocaleDateString()} · {g.tcId === 'untimed' ? 'Untimed' : g.tcId} · {g.userColor === 'w' ? 'White' : 'Black'} · {Math.ceil(g.moves.length / 2)} moves
+          {dateFormat.format(g.createdAt)} · {g.tcId === 'untimed' ? 'Untimed' : g.tcId} · {g.userColor === 'w' ? 'White' : 'Black'} · {Math.ceil(g.moves.length / 2)} moves
           {a?.opening ? ` · ${a.opening.family}` : ''}
         </span>
       </span>
       <span className="game-row-acc">{acc != null ? `${Math.round(acc)}%` : g.analysisStatus === 'done' ? '' : '…'}</span>
     </button>
   );
-}
+});

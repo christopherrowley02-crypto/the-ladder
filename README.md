@@ -120,6 +120,8 @@ The placement test plays 6 rapid, 10 blitz and 4 bullet games against ladder bot
 ## Performance
 
 - **Analysis speed** (measured in headless Chromium on a 4-core cloud VM *while all cores were busy with calibration jobs*): **0.20 s per position**. A 40-move game (80 positions) takes about 16 s; expect roughly 12–14 s on an idle mid-range laptop and perhaps 2× longer on a Chromebook.
+- **Drawing on phones** (emulated phone, CPU slowed 6×, share of the main thread in use while nothing is being touched): the ladder screen went from 55–88% to 8–9%, and a timed game from 20–27% to 4–5%. Scenes are one 160×64 canvas repainted 12–20 times a second (paused off-screen); portraits, pieces and board textures are tiny generated PNGs; clock ticks re-render only the clock.
+- **Analysis during a game** runs at about a quarter of full speed, so it doesn't compete with the game or heat the phone. Searches are limited by nodes, not time, so results are identical.
 - **Engine:** Stockfish lite build, 1.8 MB WASM, single-threaded (no special server headers needed).
 - **Offline cache:** about 3.9 MB in total.
 

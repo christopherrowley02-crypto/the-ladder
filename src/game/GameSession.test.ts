@@ -87,6 +87,30 @@ describe('GameSession', () => {
     expect(ended!.result).toBe('0-1');
   });
 
+  it('clock ticks reach only tick listeners, so the board is not redrawn', async () => {
+    let t = 0;
+    const s = new GameSession({ tc: getTimeControl('1+0'), userColor: 'w', opponent: scripted(['e7e5']), user: { kind: 'human', name: 'You' }, mode: 'free', now: () => t });
+    await s.start();
+    s.userMove('e2', 'e4');
+    await flush(); // clocks start running after each side's first move
+    let changes = 0;
+    let ticks = 0;
+    s.subscribe(() => changes++);
+    const off = s.subscribeTick(() => ticks++);
+    const v = s.version;
+    for (let i = 0; i < 5; i++) {
+      t += 100;
+      s.tick();
+    }
+    expect([ticks, changes, s.version]).toEqual([5, 0, v]);
+    off();
+    s.tick();
+    expect(ticks).toBe(5);
+    s.userMove('d2', 'd4');
+    expect(changes).toBeGreaterThan(0);
+    s.dispose();
+  });
+
   it('executes a valid premove right after the opponent moves', async () => {
     let release!: () => void;
     const gate = new Promise<void>((r) => (release = r));

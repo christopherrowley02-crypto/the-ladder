@@ -57,6 +57,8 @@ export async function evaluateGame(
   budget: { nodes: number; multipv: number },
   onProgress?: (done: number, total: number, latest: PositionEval) => void,
   signal?: { aborted: boolean },
+  /** Awaited before every search (see pace.ts). */
+  pace?: () => Promise<void>,
 ): Promise<PositionEval[]> {
   await engine.newGame();
   const chess = new Chess(startFen);
@@ -68,6 +70,7 @@ export async function evaluateGame(
     else if (chess.isStalemate() || chess.isInsufficientMaterial() || chess.isThreefoldRepetition() || chess.isDrawByFiftyMoves())
       out.push({ lines: [], terminal: 'draw', depth: 0 });
     else {
+      await pace?.();
       const r = await engine.search({ fen: startFen, moves: uciMoves.slice(0, i), nodes: budget.nodes, multipv: budget.multipv });
       out.push({ lines: r.lines.map((l) => toLine(l.score, l.pv)), depth: r.depth });
     }
@@ -131,13 +134,14 @@ export function whiteWinPercents(evals: PositionEval[], startFen: string): numbe
  * tell "deep" moves (only found by calculating further) from obvious ones. Runs after the
  * standard pass so the standard results are unaffected.
  */
-export async function shallowBestMoves(engine: EngineClient, startFen: string, uciMoves: string[], signal?: { aborted: boolean }): Promise<Array<string | null>> {
+export async function shallowBestMoves(engine: EngineClient, startFen: string, uciMoves: string[], signal?: { aborted: boolean }, pace?: () => Promise<void>): Promise<Array<string | null>> {
   const out: Array<string | null> = [];
   const chess = new Chess(startFen);
   for (let i = 0; i < uciMoves.length; i++) {
     if (signal?.aborted) throw new Error('aborted');
     if (chess.isGameOver()) out.push(null);
     else {
+      await pace?.();
       const r = await engine.search({ fen: startFen, moves: uciMoves.slice(0, i), depth: 2 });
       out.push(r.bestmove && r.bestmove !== '(none)' ? r.bestmove : null);
     }

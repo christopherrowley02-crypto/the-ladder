@@ -228,7 +228,7 @@ function GameView({ session }: { session: GameSession }) {
           name={opp.name}
           portrait={opponentPortrait(opp.kind === 'bot' ? opp.botId : '', settings.avatarId)}
           subtitle={oppSub}
-          clockMs={timed ? session.remaining(oppColor) : null}
+          {...(timed ? { clock: { session, color: oppColor } } : {})}
           active={!result && session.turn === oppColor}
           thinking={session.opponentThinking && !result}
           material={mat[oppColor] > 0 ? `+${mat[oppColor]}` : ''}
@@ -248,7 +248,7 @@ function GameView({ session }: { session: GameSession }) {
           name={session.opts.user.name}
           portrait={getAvatar(settings.avatarId).portrait}
           ring={getAvatar(settings.avatarId).pieceHue}
-          clockMs={timed ? session.remaining(userColor) : null}
+          {...(timed ? { clock: { session, color: userColor } } : {})}
           active={!result && session.turn === userColor}
           material={mat[userColor] > 0 ? `+${mat[userColor]}` : ''}
         />

@@ -147,7 +147,6 @@
   background-image: repeating-linear-gradient(180deg, transparent 0 7px, #7a4a28 7px 8px);
   border-color: #4a2a14;
   color: #fbefd0;
-  backdrop-filter: none;
 }
 
 [data-look='cozy'] .topbar {
@@ -286,12 +285,21 @@
 }
 
 [data-look='neon'] body {
+  background: none; /* the page colour comes from <html>, behind the fixed layer below */
+}
+
+/* The glow and grid stay put while the page scrolls: a fixed layer, painted once. */
+[data-look='neon'] body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
   background:
     radial-gradient(ellipse 120% 50% at 50% -10%, rgba(255, 79, 176, 0.18), transparent 60%),
     linear-gradient(transparent 0 calc(100% - 1px), rgba(62, 240, 255, 0.05) 0) 0 0 / 100% 24px,
-    linear-gradient(90deg, transparent 0 calc(100% - 1px), rgba(62, 240, 255, 0.05) 0) 0 0 / 24px 100%,
-    var(--bg);
-  background-attachment: fixed;
+    linear-gradient(90deg, transparent 0 calc(100% - 1px), rgba(62, 240, 255, 0.05) 0) 0 0 / 24px 100%;
+  will-change: transform;
 }
 
 [data-look='neon'] body::after {
@@ -301,7 +309,7 @@
   pointer-events: none;
   z-index: 100;
   background: repeating-linear-gradient(180deg, transparent 0 2px, rgba(0, 0, 0, 0.18) 2px 3px);
-  mix-blend-mode: multiply;
+  will-change: transform;
 }
 
 [data-look='neon'] .card {
@@ -420,7 +428,7 @@
 }
 
 [data-look='neon'] .result-card.win .result-title {
-  animation: glitch 2.4s steps(1, end) infinite;
+  animation: glitch 2.4s steps(1, end) 4;
 }
 
 @keyframes glitch {

@@ -1,5 +1,6 @@
 import { seeded, type Palette, type Sprite } from './sprite';
 import { generatePalette, generatePortrait, type PortraitSpec } from './portraitGen';
+import { pngDataUrl } from './png';
 
 export { mix, lighten, darken } from './color';
 import { mix, lighten, darken } from './color';
@@ -49,9 +50,9 @@ export function portraitPalette(spec: PortraitSpec): Palette {
 /** Data-URI pixel texture (works on any base colour via translucent overlays). */
 export function boardPattern(kind: 'dither' | 'grass' | 'speckle' | 'scan' | 'dots' | 'planks' | 'grid' | 'none', seed = 'x'): string | undefined {
   if (kind === 'none') return undefined;
-  const px: string[] = [];
   const N = 16;
-  const put = (x: number, y: number, c: string) => px.push(`<rect x='${x}' y='${y}' width='1' height='1' fill='${c}'/>`);
+  const px = new Array<string>(N * N).fill('');
+  const put = (x: number, y: number, c: string) => (px[y * N + x] = c);
   for (let y = 0; y < N; y++)
     for (let x = 0; x < N; x++) {
       const r = seeded(`${seed}:${x}:${y}`);
@@ -72,8 +73,7 @@ export function boardPattern(kind: 'dither' | 'grass' | 'speckle' | 'scan' | 'do
         else if (r < 0.015) put(x, y, 'rgba(255,255,255,0.18)');
       }
     }
-  const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${N} ${N}' shape-rendering='crispEdges'>${px.join('')}</svg>`;
-  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+  return `url(${pngDataUrl(N, N, px)})`;
 }
 
 /** A little medal (placement test icon). */

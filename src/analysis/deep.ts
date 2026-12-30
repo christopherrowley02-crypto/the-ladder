@@ -9,12 +9,13 @@ import { Chess } from 'chess.js';
  * the recommended move/line. Classifications and stats stay on the STANDARD pass so
  * they remain comparable across games (PLAN R6).
  */
-export async function refineCritical(engine: EngineClient, game: GameRecord, a: GameAnalysis, onDone?: (n: number) => void): Promise<GameAnalysis> {
+export async function refineCritical(engine: EngineClient, game: GameRecord, a: GameAnalysis, onDone?: (n: number) => void, pace?: () => Promise<void>): Promise<GameAnalysis> {
   const budget = ANALYSIS_BUDGET.deep;
   const critical = [];
   let n = 0;
   for (const c of a.critical) {
     const moves = game.moves.slice(0, c.ply).map((m) => m.uci);
+    await pace?.();
     const r = await engine.search({ fen: game.startFen, moves, nodes: budget.nodes, multipv: budget.multipv });
     const top = r.lines[0];
     if (top?.pv[0] && top.pv[0] !== c.bestUci) {

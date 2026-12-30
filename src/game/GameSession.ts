@@ -42,6 +42,7 @@ export class GameSession {
   readonly createdAt: number;
   readonly uuid: string;
   private listeners = new Set<() => void>();
+  private tickListeners = new Set<() => void>();
   private abort = new AbortController();
   private now: () => number;
   private started = false;
@@ -70,6 +71,15 @@ export class GameSession {
   subscribe = (cb: () => void): (() => void) => {
     this.listeners.add(cb);
     return () => this.listeners.delete(cb);
+  };
+
+  /**
+   * Clock ticks (10 per second in timed games). Separate from `subscribe`, so only the
+   * clock displays update and the board is redrawn when something on it changes.
+   */
+  subscribeTick = (cb: () => void): (() => void) => {
+    this.tickListeners.add(cb);
+    return () => this.tickListeners.delete(cb);
   };
 
   private emit(): void {
@@ -112,7 +122,7 @@ export class GameSession {
     if (this.over) return;
     const f = flaggedAt(this.clock, this.now());
     if (f) this.finish(timeoutResult(this.chess.fen(), f));
-    else if (this.clock.timed) this.emit();
+    else if (this.clock.timed) for (const l of this.tickListeners) l();
   }
 
   private async runOpponent(): Promise<void> {

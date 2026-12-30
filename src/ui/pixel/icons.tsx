@@ -1,4 +1,5 @@
-import { PixelSprite, type Sprite } from './sprite';
+import { memo } from 'react';
+import { spriteRects, type Sprite } from './sprite';
 
 /** 12×12 one-colour pixel icons (drawn in currentColor). */
 export const ICONS: Record<string, Sprite> = {
@@ -10,8 +11,22 @@ export const ICONS: Record<string, Sprite> = {
   star: ['.....XX.....', '.....XX.....', '....XXXX....', 'XXXXXXXXXXXX', '.XXXXXXXXXX.', '..XXXXXXXX..', '...XXXXXX...', '...XXXXXX...', '..XXX..XXX..', '..XX....XX..', '.XX......XX.', '............'],
 };
 
-const PAL = { X: 'currentColor' };
-
-export function PixelIcon({ name, size = 22 }: { name: keyof typeof ICONS; size?: number }) {
-  return <PixelSprite sprite={ICONS[name]!} palette={PAL} size={size} className="pixel-icon" />;
+const paths = new Map<string, string>();
+function iconPath(name: string): string {
+  let d = paths.get(name);
+  if (d === undefined) {
+    d = spriteRects(ICONS[name]!, { X: 'x' })
+      .map((r) => `M${r.x} ${r.y}h${r.w}v1h-${r.w}z`)
+      .join('');
+    paths.set(name, d);
+  }
+  return d;
 }
+
+export const PixelIcon = memo(function PixelIcon({ name, size = 22 }: { name: keyof typeof ICONS; size?: number }) {
+  return (
+    <svg viewBox="0 0 12 12" width={size} height={size} shapeRendering="crispEdges" className="pixel-icon" aria-hidden>
+      <path d={iconPath(name)} fill="currentColor" />
+    </svg>
+  );
+});

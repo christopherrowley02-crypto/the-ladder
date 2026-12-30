@@ -1,9 +1,10 @@
 import { memo } from 'react';
+import { pngDataUrl } from './png';
 
 /**
  * Tiny pixel-art engine. A sprite is rows of characters; each character is a palette
- * slot ('.' = transparent). Rendering merges horizontal runs into SVG rects with
- * crisp edges, so sprites scale to any size without blurring.
+ * slot ('.' = transparent). Sprites are drawn as small PNGs scaled with
+ * image-rendering: pixelated, so each one is a single cheap element at any size.
  */
 export type Sprite = readonly string[];
 export type Palette = Record<string, string>;
@@ -52,23 +53,81 @@ export function compose(...layers: Sprite[]): Sprite {
   return rows;
 }
 
-export const PixelSprite = memo(function PixelSprite({ sprite, palette, size, title, className }: { sprite: Sprite; palette: Palette; size?: number | string; title?: string; className?: string }) {
+const urls = new Map<string, string>();
+const spriteIds = new WeakMap<Sprite, number>();
+let nextId = 0;
+
+/** Colours of the thin outline and halo that keep pieces readable on the Neon board. */
+const GLOW = ['rgba(200,240,255,0.85)', 'rgba(62,240,255,0.28)'] as const;
+
+/**
+ * A sprite as a small PNG data URL (cached). With `glow`, the sprite is drawn at 3× and
+ * given a one-third-pixel light outline plus a soft halo, baked into the image: the same
+ * look as stacked drop-shadow filters, which phones re-render far more slowly.
+ */
+export function spriteUrl(sprite: Sprite, palette: Palette, glow = false): string {
+  let id = spriteIds.get(sprite);
+  if (id === undefined) spriteIds.set(sprite, (id = nextId++));
+  const key = `${id}|${glow ? 1 : 0}|${Object.values(palette).join()}`;
+  const hit = urls.get(key);
+  if (hit) return hit;
+  const { w, h } = spriteSize(sprite);
+  const at = (x: number, y: number) => palette[sprite[y]?.[x] ?? '.'] ?? '';
+  let url: string;
+  if (!glow) {
+    const px: string[] = [];
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) px.push(at(x, y));
+    url = pngDataUrl(w, h, px);
+  } else {
+    const W = w * 3 + GLOW_PAD * 2;
+    const H = h * 3 + GLOW_PAD * 2;
+    let px: string[] = [];
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) px.push(at(Math.floor((x - GLOW_PAD) / 3), Math.floor((y - GLOW_PAD) / 3)));
+    for (const colour of GLOW) {
+      const src = px;
+      const on = (x: number, y: number) => x >= 0 && x < W && y >= 0 && y < H && src[y * W + x] !== '';
+      px = src.map((c, i) => {
+        if (c) return c;
+        const x = i % W;
+        const y = (i - x) / W;
+        return on(x - 1, y) || on(x + 1, y) || on(x, y - 1) || on(x, y + 1) ? colour : '';
+      });
+    }
+    url = pngDataUrl(W, H, px);
+  }
+  urls.set(key, url);
+  return url;
+}
+/** Transparent margin (in 1/3 sprite pixels) around a glowing sprite. */
+export const GLOW_PAD = 2;
+
+/** One element showing the sprite as a crisp bitmap, centred and scaled to fit. */
+export const PixelSprite = memo(function PixelSprite({
+  sprite,
+  palette,
+  size,
+  title,
+  className,
+  glow,
+}: {
+  sprite: Sprite;
+  palette: Palette;
+  size?: number | string;
+  title?: string;
+  className?: string;
+  glow?: boolean;
+}) {
   const { w, h } = spriteSize(sprite);
   return (
-    <svg
-      viewBox={`0 0 ${w} ${h}`}
-      width={size ?? '100%'}
-      height={size ?? '100%'}
-      shapeRendering="crispEdges"
-      className={className}
+    <span
+      className={className ? `px-sprite ${className}` : 'px-sprite'}
+      // Without a size the sprite fills the width and its shape sets the height, so it
+      // holds its space open wherever it is placed (the chess board relies on this).
+      style={{ ...(size === undefined ? { width: '100%', aspectRatio: `${w} / ${h}` } : { width: size, height: size }), backgroundImage: `url(${spriteUrl(sprite, palette, glow)})` }}
       role={title ? 'img' : undefined}
       aria-label={title}
       aria-hidden={title ? undefined : true}
-    >
-      {spriteRects(sprite, palette).map((r, i) => (
-        <rect key={i} x={r.x} y={r.y} width={r.w} height={1} fill={r.fill} />
-      ))}
-    </svg>
+    />
   );
 });
 

@@ -1,8 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { renderToStaticMarkup } from 'react-dom/server';
-import { createElement } from 'react';
-import { PixelScene, SH, SW, timeOfDay } from './Scene';
+import { buildScene, drawScene, SH, SW, timeOfDay } from './sceneGen';
 import { AVATARS } from './avatars';
+
+const VARIANTS = [['valley', 'dawn'], ['valley', 'day'], ['valley', 'dusk'], ['valley', 'night'], ['city', 'night']] as const;
+const frame = (kind: 'valley' | 'city', time: 'dawn' | 'day' | 'dusk' | 'night', ms: number, extra: object = {}) => {
+  const out = new Uint8ClampedArray(SW * SH * 4);
+  drawScene(buildScene({ kind, time, seed: 'x', you: AVATARS[0]!.portrait, opponent: AVATARS[1]!.portrait, ...extra }), ms, out);
+  return out;
+};
+const differing = (a: Uint8ClampedArray, b: Uint8ClampedArray) => a.reduce((n, v, i) => n + (v !== b[i] ? 1 : 0), 0);
 
 describe('pixel scenes', () => {
   it('picks the time of day from the clock', () => {
@@ -12,15 +18,30 @@ describe('pixel scenes', () => {
     expect(timeOfDay(new Date(2026, 0, 1, 23))).toBe('night');
   });
 
-  it('renders every variant with pixels inside the frame', () => {
-    for (const [kind, time] of [['valley', 'dawn'], ['valley', 'day'], ['valley', 'dusk'], ['valley', 'night'], ['city', 'night']] as const) {
-      const html = renderToStaticMarkup(createElement(PixelScene, { kind, time, you: AVATARS[0]!.portrait, opponent: AVATARS[1]!.portrait }));
-      expect(html).toContain(`viewBox="0 0 ${SW} ${SH}"`);
-      const xs = [...html.matchAll(/<rect x="(-?\d+)" y="(-?\d+)" width="(\d+)"/g)].map((m) => [Number(m[1]), Number(m[2]), Number(m[3])] as const);
-      expect(xs.length).toBeGreaterThan(200);
-      // Static layers stay inside the 160×64 frame (rain and clouds are translated groups).
-      const inside = xs.filter(([x, y, w]) => x >= 0 && x + w <= SW && y >= 0 && y < SH);
-      expect(inside.length / xs.length).toBeGreaterThan(0.8);
+  it('fills the whole frame with opaque pixels in every variant', () => {
+    for (const [kind, time] of VARIANTS) {
+      const f = frame(kind, time, 1234);
+      const colours = new Set<string>();
+      for (let i = 0; i < f.length; i += 4) {
+        expect(f[i + 3]).toBe(255);
+        colours.add(`${f[i]},${f[i + 1]},${f[i + 2]}`);
+      }
+      expect(colours.size).toBeGreaterThan(20);
     }
+  });
+
+  it('moves over time, and the same moment always looks the same', () => {
+    for (const [kind, time] of VARIANTS) {
+      expect(differing(frame(kind, time, 0), frame(kind, time, 0))).toBe(0);
+      expect(differing(frame(kind, time, 0), frame(kind, time, 3000))).toBeGreaterThan(50);
+      // Only small parts move: the backdrop itself is static.
+      expect(differing(frame(kind, time, 0), frame(kind, time, 3000))).toBeLessThan(SW * SH * 4 * 0.2);
+    }
+  });
+
+  it('draws you, your opponent and the table where they belong', () => {
+    const alone = frame('valley', 'day', 0, { you: undefined, opponent: undefined });
+    expect(differing(alone, frame('valley', 'day', 0, { opponent: undefined }))).toBeGreaterThan(200);
+    expect(differing(frame('valley', 'day', 0), frame('valley', 'day', 0, { duel: true }))).toBeGreaterThan(200);
   });
 });

@@ -5,6 +5,7 @@ import { positionCp, type PositionEval } from './engineEval';
 import { winPercent } from '../core/winprob';
 import type { AnalysisPreset, StoredAnalysis } from './types';
 import { refineCritical } from './deep';
+import { createPacer } from './pace';
 
 export interface QueueSnapshot {
   current: { gameId: number; done: number; total: number; whiteWin: number[]; pass: AnalysisPreset } | null;
@@ -28,6 +29,8 @@ class AnalysisQueue {
   private listeners = new Set<Listener>();
   private snapshot: QueueSnapshot = { current: null, pending: [] };
   preset: AnalysisPreset = 'standard';
+  /** True while a game is being played: analysis then runs at a gentler pace. */
+  isPlaying: () => boolean = () => false;
 
   subscribe = (l: Listener) => {
     this.listeners.add(l);
@@ -82,6 +85,7 @@ class AnalysisQueue {
     await db.games.update(id, { analysisStatus: 'running' });
     const engine = getAnalysisEngine();
     const gen = this.generation;
+    const pace = createPacer(() => this.isPlaying());
     const save = async (gameId: number, a: GameAnalysis) => {
       if (gen === this.generation) await saveAnalysis(gameId, a);
     };
@@ -93,6 +97,7 @@ class AnalysisQueue {
         this.emit();
         last = await analyzeGame(engine, game, {
           preset: pass,
+          pace,
           onProgress: (done, total, partial) => {
             this.current = { gameId: id, done, total, whiteWin: partialWhiteWin(partial, game.startFen), pass };
             this.emit();
@@ -106,7 +111,7 @@ class AnalysisQueue {
         const refined = await refineCritical(engine, game, last, (d) => {
           if (this.current) this.current = { ...this.current, done: d };
           this.emit();
-        });
+        }, pace);
         await save(id, refined);
       }
       if (gen === this.generation) await db.games.update(id, { analysisStatus: 'done' });

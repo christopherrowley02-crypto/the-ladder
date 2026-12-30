@@ -77,8 +77,8 @@ export function Board(props: BoardProps) {
   const { settings } = useSettings();
   const theme = boardTheme(settings.boardTheme);
   const pieceSet = useMemo(
-    () => (settings.pieceSet === 'pixel' ? pixelPieces(getAvatar(settings.avatarId), props.ownColor ?? props.userColor ?? 'w') : (PIECE_SETS[settings.pieceSet] ?? defaultPieces)),
-    [settings.pieceSet, settings.avatarId, props.ownColor, props.userColor],
+    () => (settings.pieceSet === 'pixel' ? pixelPieces(getAvatar(settings.avatarId), props.ownColor ?? props.userColor ?? 'w', theme.id === 'neon') : (PIECE_SETS[settings.pieceSet] ?? defaultPieces)),
+    [settings.pieceSet, settings.avatarId, props.ownColor, props.userColor, theme.id],
   );
   const texture = useMemo(() => boardPattern(theme.pattern, theme.id), [theme.pattern, theme.id]);
   const sq = (bg: string): CSSProperties => (texture ? { backgroundColor: bg, backgroundImage: texture, backgroundSize: '100% 100%', imageRendering: 'pixelated' } : { backgroundColor: bg });

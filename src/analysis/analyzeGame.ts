@@ -123,6 +123,8 @@ export interface AnalyzeOptions {
   preset: AnalysisPreset;
   onProgress?: (done: number, total: number, partial: PositionEval[]) => void;
   signal?: { aborted: boolean };
+  /** Awaited before every engine search, to go easy on the CPU while a game is on. */
+  pace?: () => Promise<void>;
 }
 
 /** Full post-game analysis of one game (spec §2). */
@@ -142,8 +144,9 @@ export async function analyzeGame(engine: EngineClient, game: GameRecord, opts: 
       opts.onProgress?.(done, total, partial);
     },
     opts.signal,
+    opts.pace,
   );
-  const shallow = await shallowBestMoves(engine, game.startFen, uci, opts.signal);
+  const shallow = await shallowBestMoves(engine, game.startFen, uci, opts.signal, opts.pace);
   return buildAnalysis(game, evals, opts.preset, budget.nodes, Date.now() - t0, shallow);
 }
 
